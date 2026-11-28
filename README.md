@@ -6,13 +6,13 @@
 
 ---
 
-## 1. Visual & Institutional Design Language
+## 1. Visual & Climate-Tech SaaS Design Language
 
-Carbon Ledger is built in an **editorial, institutional design style inspired by the visual language of the United Nations**:
-- **Palette:** Deep UN Blue (`#004f98`), Deep Navy (`#0b2545`), Slate Gray (`#1e293b`), Restrained Teal (`#0d9488`), and Crisp Neutral Off-White (`#f8fafc`).
-- **Typography & Structure:** Serif/sans pairing (Georgia & Inter), generous whitespace, strict tabular alignment, and zero gratuitous neon or glassmorphism.
-- **Accessibility:** Semantic HTML5, visible `:focus-visible` keyboard states, WCAG contrast compliance, and ARIA attributes.
-- **Legal & Governance Notice:** Independent academic prototype; does not use the UN emblem or imply official UN affiliation or regulatory audit assurance.
+Carbon Ledger features a **Dark Climate-Tech SaaS workspace shell paired with high-clarity analytical surfaces**:
+- **Palette:** Deep Charcoal Sidebar (`#0b1215` / `#111b21`), Forest & Emerald Accents (`#059669` / `#10b981`), Neutral Canvas (`#f4f7f6`), Crisp Card Surfaces (`#ffffff`), and Slate Typography (`#0f172a` / `#475569`).
+- **Workspace Shell:** Collapsible 9-item navigation sidebar (**Dashboard, Activity Records, Emission Factor Registry, Forecasting Lab, Anomaly Detection, Recommendations, Net-Zero Planner, Sustainability Reports, Settings**) with responsive mobile drawer navigation.
+- **Motion & Accessibility:** Smooth KPI number counters, Chart.js skeleton loading transitions, row highlight feedback, toast notifications, and full compliance with `@media (prefers-reduced-motion: reduce)`.
+- **Legal & Governance Notice:** Independent academic & organizational sustainability platform prototype; does not claim statutory regulatory certification.
 
 ---
 
@@ -24,8 +24,9 @@ Carbon Ledger is built in an **editorial, institutional design style inspired by
 - **Session Security:** Server-side sessions with `HttpOnly`, `SameSite=Lax`, permanent session lifetime (7 days for "Remember Me"), and secure session destruction upon logout.
 - **Brute-Force Rate Limiting:** In-memory request throttling restricts repeated failed login attempts (max 5 failures per 5 minutes per IP/account).
 - **User-Level Data Isolation:** Every activity record, net-zero baseline, scenario, and generated report is isolated by authenticated `user_id`.
-- **Organisation Profile Onboarding (`/onboarding`):** Guided post-registration setup collecting institutional metadata (Name, Sector, Organisation Type, Country jurisdiction, Reporting Period, Electricity Source) with optional skipping.
-- **Account & Security Settings (`/profile`):** Comprehensive user dashboard to manage personal information, update institutional profiles, change passwords securely, and audit activity statistics.
+- **Organisation Profile Onboarding (`/onboarding`):** Guided post-registration setup provisioning isolated `organizations` workspaces with institutional metadata.
+- **Settings Workspace, RBAC, Audit Logs & Backups (`/settings` / `/profile`):** Manage organization metadata, change passwords, manage workspace member roles (`admin`, `analyst`, `viewer`), inspect the immutable `audit_logs` trail, and export sanitized JSON workspace backups (`/settings/backup`).
+- **Per-Session CSRF Protection & Security Headers:** Timing-safe CSRF token enforcement on state-changing routes plus `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` HTTP headers.
 - **Password Recovery Workflow (`/forgot-password`):** Time-limited (1-hour), single-use reset tokens generated with `itsdangerous` and verified via SHA-256 database hashes. Features transparent development fallback when outbound SMTP (`MAIL_SERVER`) is unconfigured.
 - **One-Click Demo & Google SSO:** Direct 1-click evaluation sign-in for the pre-seeded Demo User (`demo@example.com` / `Demo@1234`) and simulated Google Workspace SSO profile (`/google-demo-login`).
 
@@ -38,15 +39,13 @@ Carbon Ledger is built in an **editorial, institutional design style inspired by
 - **Audit Table:** Recent activity log with data source verification badges.
 
 ### B. Activity Data Management (`/history` / `/activities`)
-- **Supported Categories & Units:**
-  - Grid electricity: `kWh` / `MWh`
-  - Liquid fuels: Motor gasoline / Petrol (`litre` / `gallon`) and Diesel (`litre` / `gallon`)
-  - Public transit commuting: Transit bus and Passenger train (`passenger-km`, `pkm` = distance × passenger count)
-  - Personal vehicle commuting: Passenger car (petrol/diesel) and Motorcycle (`vehicle-km`, `vkm` = distance driven)
-- **CRUD Operations:** Create, view, edit (`/edit-data/<id>`), and delete records, with a one-click **Clear All** safeguard.
-- **Bulk CSV Ingestion:** Drag-and-drop CSV upload with row-specific validation diagnostics.
-- **Duplicate Warnings:** Detects potential duplicate entries within CSV batches and against existing database records.
-- **AI Anomaly Quality Screening:** Integrated **Isolation Forest** flags uncharacteristic spikes or dips as **"Requires Audit Investigation"** with human-understandable explanations and verification guidance.
+- **Supported Categories & Units (13 Verified Factors Across Scopes 1, 2 & 3):**
+  - Scope 1 Direct Fuels & Owned Fleet: `petrol`, `diesel` (`litre` / `gallon`), `fleet_car_petrol`, `fleet_car_diesel` (`km`)
+  - Scope 2 Purchased Energy: Grid `electricity` and `district_heat` (`kWh` / `MWh`)
+  - Scope 3 Mobility & Waste: `transport_bus`, `transport_train` (`pkm`), `transport_car_petrol`, `transport_car_diesel`, `transport_motorcycle` (`km`), `waste_landfill`, `waste_combustion` (`kg` / `tonne`)
+- **CRUD, Search, Filter & Pagination:** Create, search (`?q=`), filter by Scope / Category / Data Quality (`Measured`, `Estimated`, `Synthetic Demo`), edit (`/edit-data/<id>`), delete, and highlight newly added entries with server-side pagination.
+- **Interactive CSV Preview & Real Upload Progress:** `POST /api/preview-csv` validates schema/units and previews CO₂e totals without database writes before XHR upload commits cleanly.
+- **Persistent AI Anomaly Review (`/anomalies`):** Integrated **Isolation Forest** flags statistical deviations with persistent auditor statuses (`Open`, `Verified Normal`, `Confirmed Error`, `Dismissed`) and verification notes.
 
 ### C. Verifiable Emission Factor Registry (`/emission-factors`)
 - **Equation:** Emissions (kg CO₂e) = Activity Quantity × Compatible Emission Factor.
@@ -105,9 +104,9 @@ Carbon Ledger is built in an **editorial, institutional design style inspired by
 | **Data Processing** | Pandas &amp; NumPy | Time-series rollups, lag engineering, array manipulations |
 | **Machine Learning** | Scikit-learn | Ridge, RandomForestRegressor, IsolationForest, metrics |
 | **PDF Generation** | ReportLab | Flowable document generation with institutional typography |
-| **Frontend UI** | HTML5 / CSS3 / Vanilla JS | Bootstrap 5.3.3 + Custom UN-inspired CSS |
-| **Data Visualizations** | Chart.js | Version 4.4.4 UMD (Doughnut, Line, Multi-series) |
-| **Testing** | Pytest | 101 automated tests covering accounting, ML, AI, and APIs |
+| **Frontend UI** | HTML5 / CSS3 / Vanilla JS | Bootstrap 5.3.3 + Climate-Tech Charcoal & Emerald SaaS CSS |
+| **Data Visualizations** | Chart.js | Version 4.4.4 UMD (Doughnut, Line, Bar, Prediction Intervals) |
+| **Testing** | Pytest | 152+ automated tests covering accounting, UI/motion, CSV, ML, reports, RBAC & CSRF |
 
 ---
 
@@ -292,7 +291,14 @@ carbon-emission-platform/
 │   └── research_report.md          # AIML time-series forecasting research
 │
 └── tests/
-    ├── test_app.py                 # Baseline test suite (43 tests)
-    ├── test_auth.py                # Comprehensive authentication test suite (17 tests)
-    └── test_platform_features.py   # Advanced platform features suite (58 tests)
+    ├── test_app.py                 # Core calculation, DB, Net-Zero & route tests (43 tests)
+    ├── test_auth.py                # Authentication, sessions, reset & isolation tests (17 tests)
+    ├── test_platform_features.py   # Validation, BDG2 forecasting, anomaly & report tests (58 tests)
+    ├── test_accounting_phase2.py   # Waste/thermal/fleet accounting, quality tiers & versions (13 tests)
+    ├── test_ui_phase3.py           # Climate-Tech sidebar, dashboard & reduced-motion tests (5 tests)
+    ├── test_data_phase4.py         # CSV preview, XHR upload, pagination & factor search (5 tests)
+    ├── test_analytics_phase5.py    # Multi-horizon intervals, anomaly workflow & waste scenarios (4 tests)
+    ├── test_reports_phase6.py      # Enhanced Scope PDF & CSV provenance export tests (3 tests)
+    ├── test_governance_phase7.py   # Multi-org, RBAC roles, audit logs, CSRF & backup tests (4 tests)
+    └── test_final_phase8.py        # Health probe, security headers & 404 handling tests
 ```

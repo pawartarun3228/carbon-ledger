@@ -3,110 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Carbon Ledger - Institutional Carbon Emission Monitoring and Net-Zero Recommendation Platform">
-    <title>{% block title %}Carbon Ledger{% endblock %} | Sustainability Analytics & Net-Zero Advisory</title>
-    
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+    <meta name="description" content="Carbon Ledger - Climate-Tech Carbon Emission Monitoring, ML Forecasting and Net-Zero Recommendation Platform">
+    <title>{% block title %}Carbon Ledger{% endblock %} | Sustainability Analytics &amp; Net-Zero Advisory</title>
+
     <!-- Bootstrap 5.3.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome 6.5.1 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Custom Institutional CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Climate-Tech SaaS Design System CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_head %}{% endblock %}
 </head>
-<body>
+{% set is_public_chrome = request.path == '/' or request.path.startswith('/login') or request.path.startswith('/register') or request.path.startswith('/forgot-password') or request.path.startswith('/reset-password') %}
+<body class="{% if is_public_chrome %}cl-public-body{% else %}cl-app-body{% endif %}">
     <a href="#main-content" class="skip-to-content">Skip to main content</a>
 
-    <!-- Top Institutional Identifier Bar -->
-    <div class="top-notice-bar">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div>
-                <strong>Global Sustainability Analytics</strong>
-            </div>
-            <div class="d-none d-md-block">
-                <span>GHG Protocol Corporate Standard &bull; CEA India &bull; IPCC 2006</span>
-            </div>
-        </div>
-    </div>
+    <!-- Subtle lightweight CSS ambient grid overlay behind content -->
+    <div class="cl-ambient-grid" aria-hidden="true"></div>
 
-    <!-- Main Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-institutional sticky-top" aria-label="Main Navigation">
+    {% if is_public_chrome %}
+    <!-- Public & Auth Top Bar -->
+    <nav class="navbar navbar-expand-lg cl-public-navbar sticky-top" aria-label="Main Navigation">
         <div class="container">
             <a class="brand-wrapper" href="/">
                 <div class="brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke="currentColor" stroke-width="1.5" fill="none"/>
-                        <path d="M2 12h20" stroke="currentColor" stroke-width="1.5"/>
-                    </svg>
+                    <i class="fa-solid fa-leaf"></i>
                 </div>
                 <div>
-                    <span class="brand-title">Carbon Ledger</span>
-                    <span class="brand-subtitle">Sustainability & Net-Zero Advisory</span>
+                    <span class="brand-title text-white">Carbon Ledger</span>
+                    <span class="brand-subtitle">Climate Intelligence &amp; Net-Zero SaaS</span>
                 </div>
             </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarInstitutionalContent" aria-controls="navbarInstitutionalContent" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
+            <button class="navbar-toggler border-secondary text-white" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarContent" aria-controls="publicNavbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars"></i>
             </button>
 
-            <div class="collapse navbar-collapse" id="navbarInstitutionalContent">
-                <ul class="navbar-nav ms-auto align-items-lg-center">
+            <div class="collapse navbar-collapse" id="publicNavbarContent">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
                     <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/' %}active{% endif %}" href="/">Home</a>
+                        <a class="nav-link cl-public-link {% if request.path == '/' %}active{% endif %}" href="/">Overview</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/dashboard' %}active{% endif %}" href="/dashboard">Dashboard</a>
+                        <a class="nav-link cl-public-link" href="/emission-factors">Factor Registry</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path in ['/history', '/activities', '/add-data'] %}active{% endif %}" href="/history">Activities</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/emission-factors' %}active{% endif %}" href="/emission-factors">Factor Registry</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path in ['/forecasting', '/prediction'] %}active{% endif %}" href="/forecasting">Forecasting Lab</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/recommendations' %}active{% endif %}" href="/recommendations">Recommendations</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/net-zero' %}active{% endif %}" href="/net-zero">Net-Zero Planner</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/reports' %}active{% endif %}" href="/reports">Reports</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-institutional {% if request.path == '/methodology' %}active{% endif %}" href="/methodology">Methodology</a>
+                        <a class="nav-link cl-public-link" href="/methodology">Methodology</a>
                     </li>
                     {% if current_user %}
-                    <li class="nav-item dropdown ms-lg-2">
-                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-3 py-1 rounded-pill" href="#" id="userMenuDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: rgba(0, 0, 0, 0.05); color: var(--apple-charcoal);">
-                            <span class="user-initial-icon">{{ current_user.name[:1] }}</span>
-                            <span class="small fw-semibold">{{ current_user.name.split(' ')[0] }}</span>
+                    <li class="nav-item ms-lg-2">
+                        <a class="btn btn-sm btn-emerald rounded-pill px-3" href="/dashboard">
+                            <i class="fa-solid fa-gauge-high me-1"></i> Open Workspace
                         </a>
-                        <ul class="dropdown-menu dropdown-menu-end border shadow-sm rounded-4 py-2" aria-labelledby="userMenuDropdown">
-                            <li class="px-3 py-2 border-bottom">
-                                <div class="fw-bold small text-dark">{{ current_user.name }}</div>
-                                <div class="text-muted text-truncate small" style="max-width: 190px;">{{ current_user.email }}</div>
-                                {% if current_user.organisation_name %}
-                                <div class="badge bg-light text-secondary border small mt-1">{{ current_user.organisation_name }}</div>
-                                {% endif %}
-                            </li>
-                            <li><a class="dropdown-item py-2 small" href="/profile"><i class="fa-solid fa-gear me-2 text-primary"></i>Account & Settings</a></li>
-                            <li><a class="dropdown-item py-2 small" href="/onboarding"><i class="fa-solid fa-building me-2 text-primary"></i>Organisation Profile</a></li>
-                            <li><hr class="dropdown-divider my-1"></li>
-                            <li><a class="dropdown-item py-2 small text-danger" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign Out</a></li>
-                        </ul>
                     </li>
                     {% else %}
                     <li class="nav-item ms-lg-2 d-flex align-items-center gap-2">
-                        <a class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1" href="/login">Sign In</a>
-                        <a class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold" href="/register">Register</a>
+                        <a class="btn btn-sm btn-outline-light rounded-pill px-3" href="/login">Sign In</a>
+                        <a class="btn btn-sm btn-emerald rounded-pill px-3 fw-semibold" href="/register">Get Started</a>
                     </li>
                     {% endif %}
                 </ul>
@@ -114,49 +73,222 @@
         </div>
     </nav>
 
-    <!-- Global Flash Notification Messages -->
-    <div class="container mt-3">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
-                        {% if category in ['error', 'danger'] %}
-                            <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                        {% elif category == 'warning' %}
-                            <i class="fa-solid fa-circle-exclamation me-2"></i>
-                        {% elif category == 'success' %}
-                            <i class="fa-solid fa-circle-check me-2"></i>
-                        {% else %}
-                            <i class="fa-solid fa-circle-info me-2"></i>
-                        {% endif %}
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
+    <!-- Global Flash Notifications (Public/Auth) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="container mt-3 cl-flash-region" style="position: relative; z-index: 2;">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show cl-alert-toast" role="alert">
+                    {% if category in ['error', 'danger'] %}
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    {% elif category == 'warning' %}
+                        <i class="fa-solid fa-circle-exclamation me-2"></i>
+                    {% elif category == 'success' %}
+                        <i class="fa-solid fa-circle-check me-2"></i>
+                    {% else %}
+                        <i class="fa-solid fa-circle-info me-2"></i>
+                    {% endif %}
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
 
-    <!-- Main Page Content -->
-    <main id="main-content" class="flex-grow-1">
+    <main id="main-content" class="flex-grow-1 cl-page-enter" style="position: relative; z-index: 1;">
         {% block content %}{% endblock %}
     </main>
 
+    {% else %}
+    <!-- Authenticated / App Workspace Shell with 9-Item Collapsible Sidebar -->
+    <div class="cl-shell" id="clShell">
+        <div class="cl-sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <aside class="cl-sidebar" id="clSidebar" aria-label="Primary Sidebar Navigation">
+            <div class="cl-sidebar-header">
+                <a class="cl-sidebar-brand" href="/dashboard" title="Carbon Ledger Dashboard">
+                    <div class="brand-icon" aria-hidden="true">
+                        <i class="fa-solid fa-leaf"></i>
+                    </div>
+                    <div class="cl-sidebar-brand-text">
+                        <span class="brand-title text-white">Carbon Ledger</span>
+                        <span class="brand-subtitle">Climate SaaS</span>
+                    </div>
+                </a>
+                <button type="button" class="cl-sidebar-collapse-btn d-none d-lg-inline-flex" id="sidebarCollapseBtn" aria-label="Collapse or expand sidebar" title="Toggle Sidebar">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
+            </div>
+
+            <div class="cl-sidebar-scroll">
+                <div class="cl-nav-section-label">Platform Modules</div>
+                <nav class="cl-sidebar-nav">
+                    <a href="/dashboard" class="cl-nav-item {% if request.path == '/dashboard' %}active{% endif %}" title="Dashboard">
+                        <i class="fa-solid fa-chart-line cl-nav-icon"></i>
+                        <span class="cl-nav-text">Dashboard</span>
+                    </a>
+                    <a href="/history" class="cl-nav-item {% if request.path in ['/history', '/activities', '/add-data'] or request.path.startswith('/edit-data') %}active{% endif %}" title="Activity Records">
+                        <i class="fa-solid fa-table-list cl-nav-icon"></i>
+                        <span class="cl-nav-text">Activity Records</span>
+                    </a>
+                    <a href="/dataset-intelligence" class="cl-nav-item {% if request.path.startswith('/dataset-intelligence') %}active{% endif %}" title="Dataset Intelligence">
+                        <i class="fa-solid fa-wand-magic-sparkles cl-nav-icon"></i>
+                        <span class="cl-nav-text">Dataset Intelligence</span>
+                    </a>
+                    <a href="/emission-factors" class="cl-nav-item {% if request.path == '/emission-factors' %}active{% endif %}" title="Emission Factor Registry">
+                        <i class="fa-solid fa-book-open cl-nav-icon"></i>
+                        <span class="cl-nav-text">Emission Factor Registry</span>
+                    </a>
+                    <a href="/forecasting" class="cl-nav-item {% if request.path in ['/forecasting', '/prediction'] %}active{% endif %}" title="Forecasting Lab">
+                        <i class="fa-solid fa-chart-area cl-nav-icon"></i>
+                        <span class="cl-nav-text">Forecasting Lab</span>
+                    </a>
+                    <a href="/anomalies" class="cl-nav-item {% if request.path == '/anomalies' %}active{% endif %}" title="Anomaly Detection">
+                        <i class="fa-solid fa-shield-halved cl-nav-icon"></i>
+                        <span class="cl-nav-text">Anomaly Detection</span>
+                    </a>
+                    <a href="/recommendations" class="cl-nav-item {% if request.path == '/recommendations' %}active{% endif %}" title="Recommendations">
+                        <i class="fa-solid fa-lightbulb cl-nav-icon"></i>
+                        <span class="cl-nav-text">Recommendations</span>
+                    </a>
+                    <a href="/net-zero" class="cl-nav-item {% if request.path == '/net-zero' %}active{% endif %}" title="Net-Zero Planner">
+                        <i class="fa-solid fa-bullseye cl-nav-icon"></i>
+                        <span class="cl-nav-text">Net-Zero Planner</span>
+                    </a>
+                    <a href="/reports" class="cl-nav-item {% if request.path == '/reports' %}active{% endif %}" title="Sustainability Reports">
+                        <i class="fa-solid fa-file-pdf cl-nav-icon"></i>
+                        <span class="cl-nav-text">Sustainability Reports</span>
+                    </a>
+                    <a href="/profile" class="cl-nav-item {% if request.path in ['/profile', '/settings', '/onboarding'] %}active{% endif %}" title="Settings">
+                        <i class="fa-solid fa-sliders cl-nav-icon"></i>
+                        <span class="cl-nav-text">Settings</span>
+                    </a>
+                </nav>
+
+                <div class="cl-nav-section-label mt-4">Documentation</div>
+                <nav class="cl-sidebar-nav">
+                    <a href="/methodology" class="cl-nav-item {% if request.path == '/methodology' %}active{% endif %}" title="Scientific Methodology">
+                        <i class="fa-solid fa-microscope cl-nav-icon"></i>
+                        <span class="cl-nav-text">Methodology</span>
+                    </a>
+                    <a href="/" class="cl-nav-item" title="Public Overview">
+                        <i class="fa-solid fa-globe cl-nav-icon"></i>
+                        <span class="cl-nav-text">Overview Page</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="cl-sidebar-footer">
+                {% if current_user %}
+                <div class="cl-sidebar-user">
+                    <div class="user-initial-icon">{{ current_user.name[:1] }}</div>
+                    <div class="cl-sidebar-user-meta">
+                        <div class="cl-sidebar-user-name">{{ current_user.name }}</div>
+                        <div class="cl-sidebar-user-org">{{ current_user.organisation_name or current_user.email }}</div>
+                    </div>
+                </div>
+                {% else %}
+                <a href="/login" class="btn btn-sm btn-emerald w-100 rounded-pill">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span class="cl-nav-text ms-1">Sign In</span>
+                </a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main Workspace Column -->
+        <div class="cl-workspace-main">
+            <!-- Top Workspace Bar -->
+            <header class="cl-topbar sticky-top">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-sm cl-icon-btn d-lg-none" id="mobileSidebarToggle" aria-label="Open menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="cl-status-dot" aria-hidden="true"></span>
+                        <span class="small fw-semibold text-dark d-none sm-inline d-sm-inline">
+                            {{ current_user.organisation_name if current_user and current_user.organisation_name else 'GHG Protocol Corporate Inventory' }}
+                        </span>
+                        <span class="badge bg-emerald-subtle text-emerald d-none d-md-inline-block">CEA v19 &bull; IPCC 2006 &bull; DEFRA 2023</span>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="/add-data" class="btn btn-sm btn-un-primary">
+                        <i class="fa-solid fa-plus"></i> <span class="d-none d-sm-inline">Log Activity</span>
+                    </a>
+
+                    {% if current_user %}
+                    <div class="dropdown">
+                        <button class="btn btn-sm cl-user-pill dropdown-toggle" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="user-initial-icon">{{ current_user.name[:1] }}</span>
+                            <span class="d-none d-md-inline fw-semibold">{{ current_user.name.split(' ')[0] }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end cl-dropdown-menu" aria-labelledby="userMenuDropdown">
+                            <li class="px-3 py-2 border-bottom">
+                                <div class="fw-bold small text-dark">{{ current_user.name }}</div>
+                                <div class="text-muted text-truncate small" style="max-width: 200px;">{{ current_user.email }}</div>
+                            </li>
+                            <li><a class="dropdown-item py-2 small" href="/profile"><i class="fa-solid fa-sliders me-2 text-emerald"></i>Account &amp; Settings</a></li>
+                            <li><a class="dropdown-item py-2 small" href="/onboarding"><i class="fa-solid fa-building me-2 text-emerald"></i>Organisation Profile</a></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><a class="dropdown-item py-2 small text-danger" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign Out</a></li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <a href="/login" class="btn btn-sm btn-un-secondary">Sign In</a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <!-- Global Flash Notification Region -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="container-fluid px-4 pt-3 cl-flash-region">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show cl-alert-toast mb-2" role="alert">
+                            {% if category in ['error', 'danger'] %}
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                            {% elif category == 'warning' %}
+                                <i class="fa-solid fa-circle-exclamation me-2"></i>
+                            {% elif category == 'success' %}
+                                <i class="fa-solid fa-circle-check me-2"></i>
+                            {% else %}
+                                <i class="fa-solid fa-circle-info me-2"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Main Content Region -->
+            <main id="main-content" class="cl-workspace-content flex-grow-1 cl-page-enter px-3 px-md-4 pb-5">
+                {% if is_public_chrome is false %}{% endif %}
+                {{ self.content() }}
+            </main>
+    {% endif %}
+
     <!-- Institutional Footer -->
-    <footer class="footer-institutional">
-        <div class="container">
+    <footer class="footer-institutional {% if not is_public_chrome %}cl-workspace-footer{% endif %}">
+        <div class="container{% if not is_public_chrome %}-fluid px-4{% endif %}">
             <div class="row g-4">
                 <div class="col-lg-4 col-md-6">
-                    <h5>Carbon Ledger</h5>
-                    <p class="text-secondary small mb-3">
+                    <h5 class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-leaf text-emerald"></i> Carbon Ledger
+                    </h5>
+                    <p class="small mb-2" style="color: #cbd5e1;">
                         “Measure emissions. Understand impact. Plan a lower-carbon future.”
                     </p>
-                    <p class="text-secondary small">
-                        A rigorous academic platform for greenhouse gas emissions monitoring, verifiable factor accounting, machine learning forecasting, and net-zero scenario modeling.
+                    <p class="small mb-0" style="color: #94a3b8;">
+                        Climate-tech analytics platform for Scope 1–3 GHG accounting, leak-free ML forecasting, anomaly screening, and net-zero scenario planning.
                     </p>
                 </div>
                 <div class="col-lg-2 col-md-3 col-6">
-                    <h5>Inventory</h5>
+                    <h5>Accounting</h5>
                     <ul class="list-unstyled small">
                         <li class="mb-2"><a href="/dashboard">Overview Dashboard</a></li>
                         <li class="mb-2"><a href="/history">Activity Records</a></li>
@@ -165,20 +297,20 @@
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-3 col-6">
-                    <h5>Analytics & AI</h5>
+                    <h5>Analytics &amp; Strategy</h5>
                     <ul class="list-unstyled small">
                         <li class="mb-2"><a href="/forecasting">Forecasting Lab (ML)</a></li>
-                        <li class="mb-2"><a href="/recommendations">Explainable Advisory</a></li>
-                        <li class="mb-2"><a href="/net-zero">Net-Zero Pathways</a></li>
-                        <li class="mb-2"><a href="/reports">Sustainability Reports</a></li>
+                        <li class="mb-2"><a href="/anomalies">Anomaly Screening</a></li>
+                        <li class="mb-2"><a href="/recommendations">Recommendations</a></li>
+                        <li class="mb-2"><a href="/net-zero">Net-Zero Planner</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <h5>Research Standards</h5>
-                    <p class="text-secondary small mb-2">
-                        Calculations trace to CEA CO2 Baseline Database v19 (India), IPCC 2006 Guidelines, and UK DEFRA/DESNZ 2023 factors.
+                    <p class="small mb-2" style="color: #94a3b8;">
+                        Factors trace to CEA CO₂ Baseline Database v19.0 (India), IPCC 2006 Guidelines, and UK DEFRA / DESNZ 2023.
                     </p>
-                    <a href="/methodology" class="btn btn-sm btn-un-outline text-white border-secondary">
+                    <a href="/methodology" class="btn btn-sm btn-outline-light rounded-pill px-3">
                         <i class="fa-solid fa-book-bookmark me-1"></i> View Methodology
                     </a>
                 </div>
@@ -186,21 +318,27 @@
 
             <div class="footer-bottom-bar text-center">
                 <p class="mb-1">
-                    <strong>Academic Project Prototype:</strong> Carbon Ledger is developed as a university CSE/AIML design coursework system. 
-                    Not affiliated with or endorsed by the United Nations or official governmental regulatory authorities.
+                    <strong>Carbon Ledger Platform:</strong> Developed for organizational climate analytics and university CSE/AIML research.
+                    Not affiliated with regulatory auditing authorities.
                 </p>
-                <p class="mb-0 text-muted">
-                    &copy; 2026 Carbon Ledger Project. Open educational framework.
-                </p>
+                <p class="mb-0">&copy; 2026 Carbon Ledger Project.</p>
             </div>
         </div>
     </footer>
+
+    {% if not is_public_chrome %}
+        </div> <!-- /.cl-workspace-main -->
+    </div> <!-- /.cl-shell -->
+    {% endif %}
+
+    <!-- Dynamic Toast Notification Container -->
+    <div id="clToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Bootstrap 5.3.3 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Chart.js 4.4.4 UMD -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
-    <!-- Custom Application JS -->
+    <!-- Custom Application JS & Motion Engine -->
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>

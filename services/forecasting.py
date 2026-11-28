@@ -120,7 +120,7 @@ def _extract_feature_vector(y_past, months_past, target_idx, target_month_str):
     
     return [lag_1, lag_2, roll_3, sin_m, cos_m, trend_idx]
 
-def run_forecasting_experiment(records, dataset_type='Historical Records', test_months=3):
+def run_forecasting_experiment(records, dataset_type='Historical Records', test_months=3, horizon=3):
     """Runs a complete research forecasting experiment comparing:
     1. Naive Baseline (t-1 persistence)
     2. Linear Regression (Ridge with L2 regularization, trend, lags, and seasonal cyclical terms)
@@ -129,6 +129,7 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
     Uses chronological rolling-window (expanding window) backtesting to prevent lookahead leakage.
     All models are evaluated on the exact same chronological test folds.
     """
+    horizon = max(1, min(12, int(horizon or 3)))
     monthly_data = prepare_monthly_series(records)
     num_points = len(monthly_data)
     
@@ -294,7 +295,14 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
         chosen_model_obj = RandomForestRegressor(n_estimators=50, max_depth=3, random_state=42)
         chosen_model_obj.fit(X_full, y_full)
 
-    # Generate dynamic multi-step out-of-sample future forecasts (next 3 months)
+    # Empirical out-of-sample residual dispersion for prediction intervals (when statistically justified)
+    best_preds_arr = np.array(best_model_info['predictions'], dtype=float)
+    actuals_arr = np.array(best_model_info['test_actuals'], dtype=float)
+    residuals = actuals_arr - best_preds_arr
+    has_uncertainty_interval = len(actuals_arr) >= 3 and float(np.std(residuals, ddof=1)) > 0.0
+    residual_std = float(np.std(residuals, ddof=1)) if len(actuals_arr) >= 3 else float(best_model_info['rmse'])
+
+    # Generate dynamic multi-step out-of-sample future forecasts
     last_month_str = months[-1]
     last_y, last_m = int(last_month_str[:4]), int(last_month_str[5:7])
     
@@ -302,7 +310,7 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
     future_months_list = list(months)
     future_forecasts = []
 
-    for step in range(1, 4):
+    for step in range(1, horizon + 1):
         next_m = ((last_m + step - 1) % 12) + 1
         next_y = last_y + ((last_m + step - 1) // 12)
         next_month_str = f"{next_y}-{next_m:02d}"
@@ -321,10 +329,34 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
                 pred_val = float(future_vals[-1])
                 
         pred_val = max(0.0, round(pred_val, 2))
-        future_forecasts.append({'month': next_label, 'forecast_co2e': pred_val})
+        half_width = 1.96 * residual_std * math.sqrt(step) if has_uncertainty_interval else 0.0
+        lower_95 = max(0.0, round(pred_val - half_width, 2)) if has_uncertainty_interval else None
+        upper_95 = round(pred_val + half_width, 2) if has_uncertainty_interval else None
+
+        future_forecasts.append({
+            'month': next_label,
+            'forecast_co2e': pred_val,
+            'lower_95': lower_95,
+            'upper_95': upper_95
+        })
         
         future_vals.append(pred_val)
         future_months_list.append(next_month_str)
+
+    # Human-readable comparative performance explanation
+    naive_res = model_results[0]
+    if best_model_info['model_name'] == naive_res['model_name']:
+        performance_explanation = (
+            f"Naive Persistence outperformed parameterized ML models on RMSE ({best_model_info['rmse']} kg CO2e) over "
+            f"{len(test_labels)} rolling test folds. This typically occurs on short or low-variance series where lag/calendar "
+            f"coefficients risk fitting transient noise."
+        )
+    else:
+        rmse_gain_pct = round(((naive_res['rmse'] - best_model_info['rmse']) / max(1e-6, naive_res['rmse'])) * 100.0, 1)
+        performance_explanation = (
+            f"{best_model_info['model_name']} achieved the lowest chronological validation RMSE ({best_model_info['rmse']} kg CO2e), "
+            f"improving error by {rmse_gain_pct}% relative to the Naive Persistence baseline ({naive_res['rmse']} kg CO2e)."
+        )
 
     # Persist best model artifact
     try:
@@ -350,7 +382,7 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
                 'r2': m['r2'],
                 'is_best': m['is_best'],
                 'evaluation_criterion': 'Lowest RMSE',
-                'notes': f"Evaluated via chronological rolling-window validation over {test_period_str}."
+                'notes': f"Evaluated via chronological rolling-window validation over {test_period_str} (horizon={horizon}mo)."
             })
         except Exception:
             pass
@@ -359,10 +391,14 @@ def run_forecasting_experiment(records, dataset_type='Historical Records', test_
         'has_sufficient_data': True,
         'dataset_type': dataset_type,
         'data_points': num_points,
+        'horizon': horizon,
+        'has_uncertainty_interval': has_uncertainty_interval,
+        'residual_std': round(residual_std, 2),
         'train_cutoff': train_cutoff_month,
         'test_period': test_period_str,
         'evaluation_criterion': 'Lowest Root Mean Squared Error (RMSE)',
         'best_model': best_model_info['model_name'],
+        'performance_explanation': performance_explanation,
         'models': model_results,
         'future_forecasts': future_forecasts,
         'historical_series': monthly_data,

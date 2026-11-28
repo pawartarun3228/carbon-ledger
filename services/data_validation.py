@@ -7,7 +7,9 @@ import re
 import csv
 import io
 import math
-from services.factor_registry import get_factor_registry, validate_unit_compatibility
+from services.factor_registry import (
+    get_factor_registry, validate_unit_compatibility, classify_data_quality
+)
 from models.database import check_duplicate_record
 
 DATE_PATTERN = re.compile(r'^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$')
@@ -49,7 +51,7 @@ def validate_activity_quantity(value_str):
         
     return True, val
 
-def validate_activity_entry(date_str, category, activity_str, unit=None, data_source='Manual Entry', notes=''):
+def validate_activity_entry(date_str, category, activity_str, unit=None, data_source='Manual Entry', notes='', user_id=None):
     """Validates a single activity entry completely.
     Returns (is_valid, result_dict, error_message).
     """
@@ -77,11 +79,12 @@ def validate_activity_entry(date_str, category, activity_str, unit=None, data_so
     if not is_compat:
         return False, None, unit_msg
 
-    # 5. Data Source
+    # 5. Data Source & Data Quality Tier
     source_val = data_source if data_source in ALLOWED_DATA_SOURCES else 'Manual Entry'
+    data_quality = classify_data_quality(source_val, is_demo=1 if source_val == 'Synthetic Demo' else 0)
 
-    # 6. Check duplicate in database
-    duplicates = check_duplicate_record(date_val, category, activity_val)
+    # 6. Check duplicate in database (scoped to user_id when provided)
+    duplicates = check_duplicate_record(date_val, category, activity_val, user_id=user_id)
     duplicate_warning = None
     if duplicates:
         duplicate_warning = f"Notice: Potential duplicate record found (ID #{duplicates[0]['id']} with same date, category, and quantity)."
@@ -92,11 +95,12 @@ def validate_activity_entry(date_str, category, activity_str, unit=None, data_so
         'activity': activity_val,
         'unit': resolved_unit,
         'data_source': source_val,
+        'data_quality': data_quality,
         'notes': str(notes).strip() if notes else '',
         'duplicate_warning': duplicate_warning
     }, None
 
-def validate_csv_content(csv_text_or_stream):
+def validate_csv_content(csv_text_or_stream, user_id=None):
     """Parses and validates a CSV input file with helpful row-specific diagnostics.
     Returns:
         valid_rows: list of validated dictionaries ready for insertion
@@ -146,7 +150,8 @@ def validate_csv_content(csv_text_or_stream):
             act_raw, 
             unit_raw, 
             source_raw.strip() if source_raw else 'Manual Entry', 
-            notes_raw
+            notes_raw,
+            user_id=user_id
         )
 
         if not ok:

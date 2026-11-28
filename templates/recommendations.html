@@ -52,6 +52,7 @@
             <div class="d-flex justify-content-center gap-2">
                 <a href="/add-data" class="btn btn-un-primary">Log Activity</a>
                 <form action="/api/load-demo-data" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-un-secondary">Load Demo Records</button>
                 </form>
             </div>
@@ -70,14 +71,17 @@
                     <div class="card-institutional-body p-4">
                         <!-- Top Metadata Row -->
                         <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
                                 <span class="badge 
                                     {% if rec.priority == 'CRITICAL' %}badge-priority-critical
                                     {% elif rec.priority == 'HIGH' %}badge-priority-high
                                     {% elif rec.priority == 'MEDIUM' %}badge-priority-medium
-                                    {% else %}badge-priority-low{% endif %} me-2">
+                                    {% else %}badge-priority-low{% endif %}">
                                     {{ rec.priority }} PRIORITY
                                 </span>
+                                {% if rec.scope_label %}
+                                <span class="badge-scope {% if rec.scope_label == 'Scope 1' %}badge-scope-1{% elif rec.scope_label == 'Scope 2' %}badge-scope-2{% else %}badge-scope-3{% endif %}">{{ rec.scope_label }}</span>
+                                {% endif %}
                                 <span class="badge bg-light text-secondary border">{{ rec.impact_level }}</span>
                             </div>
                             <span class="small text-muted font-monospace">Confidence: {{ rec.confidence }}</span>
@@ -139,11 +143,14 @@
                         {% if rec.tips %}
                         <div class="mt-3 pt-3 border-top">
                             <span class="small fw-bold text-uppercase text-muted d-block mb-2">Quick Interventions:</span>
-                            <ul class="small text-muted ps-3 mb-0">
+                            <ul class="small text-muted ps-3 mb-2">
                                 {% for tip in rec.tips[:3] %}
                                 <li class="mb-1">{{ tip }}</li>
                                 {% endfor %}
                             </ul>
+                            <a href="/net-zero" class="small fw-semibold text-emerald text-decoration-none">
+                                <i class="fa-solid fa-sliders me-1"></i> Model reduction lever in Net-Zero Planner &rarr;
+                            </a>
                         </div>
                         {% endif %}
                     </div>

@@ -3,25 +3,25 @@
 {% block title %}Executive Sustainability Dashboard &mdash; Carbon Ledger{% endblock %}
 
 {% block content %}
-<div class="container py-4">
+<div class="container-fluid py-2">
     <!-- Editorial Header with Period Filter -->
-    <div class="page-header-editorial d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div class="page-header-editorial d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 cl-stagger">
         <div>
             <span class="page-category-label">Monitoring &amp; Audit</span>
             <h1 class="page-title-editorial">Executive Sustainability Dashboard</h1>
             <p class="page-lead-editorial">
-                Comprehensive inventory tracking across Scope 1 (Direct Fuel), Scope 2 (Grid Electricity), and Scope 3 (Travel &amp; Commuting).
+                Live GHG inventory across Scope 1 (Direct Fuel &amp; Fleet), Scope 2 (Purchased Electricity &amp; Heat), and Scope 3 (Commuting, Travel &amp; Waste).
             </p>
         </div>
-        <div class="d-flex flex-column align-items-md-end gap-2">
-            <form method="GET" action="/dashboard" class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-column align-items-xl-end gap-2">
+            <form method="GET" action="/dashboard" class="d-flex flex-wrap align-items-center gap-2">
                 <label for="date_from" class="small text-muted fw-bold mb-0">From:</label>
-                <input type="month" id="date_from" name="date_from" value="{{ date_from }}" class="form-control form-control-sm rounded-pill px-3" style="width: 140px;">
+                <input type="month" id="date_from" name="date_from" value="{{ date_from }}" class="form-control form-control-sm" style="width: 145px;">
                 <label for="date_to" class="small text-muted fw-bold mb-0">To:</label>
-                <input type="month" id="date_to" name="date_to" value="{{ date_to }}" class="form-control form-control-sm rounded-pill px-3" style="width: 140px;">
-                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Filter</button>
+                <input type="month" id="date_to" name="date_to" value="{{ date_to }}" class="form-control form-control-sm" style="width: 145px;">
+                <button type="submit" class="btn btn-sm btn-un-primary px-3">Filter</button>
                 {% if date_from or date_to %}
-                <a href="/dashboard" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Reset</a>
+                <a href="/dashboard" class="btn btn-sm btn-un-secondary px-3">Reset</a>
                 {% endif %}
             </form>
         </div>
@@ -30,7 +30,7 @@
     <!-- Data Quality & Audit Warning Banners -->
     {% if warnings %}
         {% for w in warnings %}
-            <div class="audit-alert alert-warning d-flex align-items-center justify-content-between" role="alert">
+            <div class="audit-alert alert-warning d-flex align-items-center justify-content-between cl-stagger" role="alert">
                 <div class="d-flex align-items-center">
                     <i class="fa-solid fa-triangle-exclamation text-warning me-3 fa-lg"></i>
                     <div>
@@ -42,62 +42,86 @@
         {% endfor %}
     {% endif %}
 
-    <!-- KPI Metric Cards -->
-    <div class="row g-3 mb-4">
-        <!-- Total Emissions -->
-        <div class="col-sm-6 col-lg-3">
+    <!-- KPI Metric Cards (5 Executive Indicators) -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
+        <!-- Total CO2e Emissions -->
+        <div class="col cl-stagger" style="--stagger-index: 0;">
             <div class="kpi-card">
                 <div>
-                    <div class="kpi-label">Total Inventory Emissions</div>
-                    <div class="kpi-value">{{ "{:,.1f}".format(total_emissions) }}</div>
+                    <div class="kpi-label">Total CO₂e Emissions</div>
+                    <div class="kpi-value">
+                        <span data-count-to="{{ total_emissions }}" data-decimals="1">{{ "{:,.1f}".format(total_emissions) }}</span>
+                    </div>
                 </div>
                 <div>
                     <div class="kpi-subtext"><strong>{{ total_tonnes }}</strong> metric tonnes CO₂e</div>
-                    <div class="small text-muted mt-1">Calculated across verified activities</div>
+                    <div class="small text-muted mt-1">kg CO₂e across all scopes</div>
                 </div>
             </div>
         </div>
 
-        <!-- Scope 2 Electricity -->
-        <div class="col-sm-6 col-lg-3">
-            <div class="kpi-card kpi-secondary">
+        <!-- Scope 1 -->
+        <div class="col cl-stagger" style="--stagger-index: 1;">
+            <div class="kpi-card kpi-scope1">
                 <div>
-                    <div class="kpi-label">Grid Electricity (Scope 2)</div>
-                    <div class="kpi-value">{{ "{:,.1f}".format(electricity_emissions) }}</div>
+                    <div class="kpi-label">Scope 1 (Direct)</div>
+                    <div class="kpi-value">
+                        <span data-count-to="{{ scope_1_emissions }}" data-decimals="1">{{ "{:,.1f}".format(scope_1_emissions) }}</span>
+                    </div>
                 </div>
                 <div>
-                    <div class="kpi-subtext">kg CO₂e ({{ "%.1f"|format((electricity_emissions / total_emissions * 100) if total_emissions > 0 else 0) }}% share)</div>
-                    <div class="small text-muted mt-1">CEA India Baseline Factor Applied</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Scope 1 & 3 Fuel / Transport -->
-        <div class="col-sm-6 col-lg-3">
-            <div class="kpi-card kpi-warning">
-                <div>
-                    <div class="kpi-label">Fuel &amp; Transport</div>
-                    <div class="kpi-value">{{ "{:,.1f}".format(fuel_emissions + transport_emissions) }}</div>
-                </div>
-                <div>
-                    <div class="kpi-subtext">kg CO₂e (Scope 1 &amp; Scope 3)</div>
-                    <div class="small text-muted mt-1">Direct fuels + Commuter mileage</div>
+                    <div class="kpi-subtext">kg CO₂e ({{ scope_percentages.get('Scope 1', 0.0) }}% share)</div>
+                    <div class="small text-muted mt-1">Direct fuels &amp; owned fleet</div>
                 </div>
             </div>
         </div>
 
-        <!-- Net-Zero Target Progress -->
-        <div class="col-sm-6 col-lg-3">
+        <!-- Scope 2 -->
+        <div class="col cl-stagger" style="--stagger-index: 2;">
+            <div class="kpi-card kpi-scope2">
+                <div>
+                    <div class="kpi-label">Scope 2 (Purchased Energy)</div>
+                    <div class="kpi-value">
+                        <span data-count-to="{{ scope_2_emissions }}" data-decimals="1">{{ "{:,.1f}".format(scope_2_emissions) }}</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-subtext">kg CO₂e ({{ scope_percentages.get('Scope 2', 0.0) }}% share)</div>
+                    <div class="small text-muted mt-1">Grid electricity &amp; district heat</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scope 3 -->
+        <div class="col cl-stagger" style="--stagger-index: 3;">
+            <div class="kpi-card kpi-scope3">
+                <div>
+                    <div class="kpi-label">Scope 3 (Value Chain)</div>
+                    <div class="kpi-value">
+                        <span data-count-to="{{ scope_3_emissions }}" data-decimals="1">{{ "{:,.1f}".format(scope_3_emissions) }}</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="kpi-subtext">kg CO₂e ({{ scope_percentages.get('Scope 3', 0.0) }}% share)</div>
+                    <div class="small text-muted mt-1">Commuting, travel &amp; waste</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Net-Zero Reduction Progress & Active Target -->
+        <div class="col cl-stagger" style="--stagger-index: 4;">
             <div class="kpi-card kpi-navy">
                 <div>
                     <div class="kpi-label">Net-Zero Target Progress</div>
-                    <div class="kpi-value">{{ "%.0f"|format(reduction_progress) }}%</div>
+                    <div class="kpi-value">
+                        <span data-count-to="{{ reduction_progress }}" data-decimals="1" data-suffix="%">{{ "%.1f"|format(reduction_progress) }}%</span>
+                    </div>
                 </div>
                 <div>
                     {% if has_target %}
-                        <div class="kpi-subtext">Target: {{ target.target_year }} ({{ target.target_reduction_percentage }}% reduction)</div>
+                        <div class="kpi-subtext">Active Target: <strong>{{ target.target_year }}</strong> (-{{ target.target_reduction_percentage }}%)</div>
                         <div class="progress mt-2" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width: {{ reduction_progress }}%;"></div>
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ reduction_progress }}%;" aria-valuenow="{{ reduction_progress }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     {% else %}
                         <div class="kpi-subtext text-muted">No target declared</div>
@@ -108,25 +132,26 @@
         </div>
     </div>
 
-    <!-- Charts Section -->
+    <!-- Primary Charts Row: Monthly Trends & Category Distribution -->
     <div class="row g-4 mb-4">
-        <!-- Doughnut: Source Breakdown -->
-        <div class="col-lg-6">
+        <div class="col-lg-7 cl-stagger" style="--stagger-index: 1;">
             <div class="card-institutional h-100">
                 <div class="card-institutional-header">
-                    <h2 class="card-institutional-title">Category-Wise Emission Breakdown</h2>
-                    <span class="badge bg-light text-dark border">GHG Inventory</span>
+                    <h2 class="card-institutional-title">Monthly Emission Trend (kg CO₂e)</h2>
+                    <span class="badge bg-light text-dark border">Timeline Audit</span>
                 </div>
                 <div class="card-institutional-body d-flex flex-column justify-content-center">
                     {% if has_data %}
-                        <div class="chart-box" style="height: 290px;">
-                            <canvas id="categoryChart"></canvas>
+                        <div class="chart-box position-relative" style="height: 290px;">
+                            <div class="cl-skeleton w-100 h-100 position-absolute top-0 start-0" data-skeleton-for="monthlyChart"></div>
+                            <canvas id="monthlyChart"></canvas>
                         </div>
                     {% else %}
                         <div class="text-center py-5 text-muted">
-                            <i class="fa-solid fa-chart-pie fa-3x mb-3 text-secondary opacity-50"></i>
-                            <p>No activity records available to construct breakdown.</p>
+                            <i class="fa-solid fa-chart-line fa-3x mb-3 text-secondary opacity-50"></i>
+                            <p class="mb-2">Monthly timeline requires at least 1 month of activity data.</p>
                             <form action="/api/load-demo-data" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm btn-un-primary">Load Demonstration Dataset</button>
                             </form>
                         </div>
@@ -135,22 +160,22 @@
             </div>
         </div>
 
-        <!-- Line: Monthly Trend -->
-        <div class="col-lg-6">
+        <div class="col-lg-5 cl-stagger" style="--stagger-index: 2;">
             <div class="card-institutional h-100">
                 <div class="card-institutional-header">
-                    <h2 class="card-institutional-title">Monthly Emission Trend (kg CO₂e)</h2>
-                    <span class="badge bg-light text-dark border">Timeline Audit</span>
+                    <h2 class="card-institutional-title">Category-Wise Distribution</h2>
+                    <span class="badge bg-light text-dark border">GHG Breakdown</span>
                 </div>
                 <div class="card-institutional-body d-flex flex-column justify-content-center">
                     {% if has_data %}
-                        <div class="chart-box" style="height: 290px;">
-                            <canvas id="monthlyChart"></canvas>
+                        <div class="chart-box position-relative" style="height: 290px;">
+                            <div class="cl-skeleton w-100 h-100 position-absolute top-0 start-0" data-skeleton-for="categoryChart"></div>
+                            <canvas id="categoryChart"></canvas>
                         </div>
                     {% else %}
                         <div class="text-center py-5 text-muted">
-                            <i class="fa-solid fa-chart-line fa-3x mb-3 text-secondary opacity-50"></i>
-                            <p>Monthly timeline requires at least 1 month of activity data.</p>
+                            <i class="fa-solid fa-chart-pie fa-3x mb-3 text-secondary opacity-50"></i>
+                            <p>No activity records available to construct breakdown.</p>
                         </div>
                     {% endif %}
                 </div>
@@ -158,60 +183,173 @@
         </div>
     </div>
 
-    <!-- Quick Action Bar & Insights -->
+    <!-- Secondary Charts Row: Scope Comparison & Historical vs Forecasted -->
     <div class="row g-4 mb-4">
-        <div class="col-lg-8">
-            <div class="card-institutional p-3">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                    <div class="d-flex flex-wrap gap-2">
-                        <a href="/add-data" class="btn btn-un-primary">
-                            <i class="fa-solid fa-plus"></i> Log Activity
-                        </a>
-                        <a href="/history#csv-upload-section" class="btn btn-un-secondary">
-                            <i class="fa-solid fa-file-csv"></i> Upload CSV Data
-                        </a>
-                        <a href="/reports/download-pdf" class="btn btn-un-secondary">
-                            <i class="fa-solid fa-file-pdf text-danger"></i> Download Report (PDF)
-                        </a>
-                        <a href="/reports/download-csv" class="btn btn-un-secondary">
-                            <i class="fa-solid fa-download"></i> Export CSV
-                        </a>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <form action="/api/load-demo-data" method="POST" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Load standardized 18-month demonstration records (Jan 2023 - Jun 2024)">
-                                <i class="fa-solid fa-database"></i> Load Demo (18 Mo)
-                            </button>
-                        </form>
-                        <form action="/api/clear-demo-data" method="POST" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove synthetic demo records" onclick="return confirm('Clear demonstration data? Custom user records will be retained.');">
-                                <i class="fa-solid fa-trash"></i> Clear Demo
-                            </button>
-                        </form>
-                    </div>
+        <div class="col-lg-5 cl-stagger" style="--stagger-index: 2;">
+            <div class="card-institutional h-100">
+                <div class="card-institutional-header">
+                    <h2 class="card-institutional-title">Scope 1, 2 &amp; 3 Comparison</h2>
+                    <span class="badge bg-emerald-subtle text-emerald">GHG Protocol</span>
+                </div>
+                <div class="card-institutional-body d-flex flex-column justify-content-center">
+                    {% if has_data %}
+                        <div class="chart-box position-relative" style="height: 260px;">
+                            <canvas id="scopeChart"
+                                    data-scope1="{{ scope_1_emissions }}"
+                                    data-scope2="{{ scope_2_emissions }}"
+                                    data-scope3="{{ scope_3_emissions }}"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-layer-group fa-2x mb-2 opacity-50"></i>
+                            <p class="small mb-0">Log activities to compare Scope 1, 2, and 3 shares.</p>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-4">
-            <div class="card-institutional p-3 h-100 d-flex flex-column justify-content-center bg-white border-start border-4 border-info">
-                <div class="small text-uppercase fw-bold text-muted mb-1">Key Inventory Finding</div>
-                {% if has_data %}
-                    <div class="small text-dark">
-                        Highest contributor is <strong>{{ highest_source }}</strong>, generating <strong>{{ highest_source_pct }}%</strong> of verified emissions.
-                        <a href="/recommendations" class="fw-bold d-block mt-1 text-primary">View targeted recommendations &rarr;</a>
+        <div class="col-lg-7 cl-stagger" style="--stagger-index: 3;">
+            <div class="card-institutional h-100">
+                <div class="card-institutional-header">
+                    <h2 class="card-institutional-title">Historical Comparison &amp; Forward Projection</h2>
+                    <a href="/forecasting" class="btn btn-sm btn-un-outline">Open Forecasting Lab &rarr;</a>
+                </div>
+                <div class="card-institutional-body d-flex flex-column justify-content-center">
+                    {% if forecast_preview and forecast_preview.has_sufficient_data %}
+                        <div class="chart-box position-relative" style="height: 260px;">
+                            <canvas id="dashboardForecastChart"
+                                    data-labels='{{ forecast_preview.historical["labels"] | tojson }}'
+                                    data-values='{{ forecast_preview.historical["values"] | tojson }}'
+                                    data-pred-label="{{ forecast_preview.predicted['label'] }}"
+                                    data-pred-val="{{ forecast_preview.predicted['value'] }}"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-chart-area fa-2x mb-2 opacity-50 text-emerald"></i>
+                            <p class="small mx-auto mb-3" style="max-width: 440px;">
+                                Statistical next-month projections require at least 4 consecutive months of historical emissions data.
+                                You can explore our 24-month Empirical BDG2 benchmark in the Forecasting Lab.
+                            </p>
+                            <a href="/forecasting?benchmark=bdg2" class="btn btn-sm btn-un-secondary">Explore BDG2 Benchmark</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Governance, Data Quality Status & Quick Actions -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4 cl-stagger" style="--stagger-index: 3;">
+            <div class="card-institutional p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="h6 fw-bold mb-0 text-uppercase text-muted">Reporting Period &amp; Data Quality</h3>
+                    <span class="badge bg-light text-dark border">Audit Status</span>
+                </div>
+                <div class="small mb-3">
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Reporting Window:</span>
+                        <span class="fw-semibold">
+                            {% if date_range and date_range.start %}
+                                {{ date_range.start }} &rarr; {{ date_range.end }}
+                            {% else %}
+                                Not established
+                            {% endif %}
+                        </span>
                     </div>
-                {% else %}
-                    <div class="small text-muted">
-                        No activity data logged. Log your utility bills or load demo records to unlock analytics.
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Measured Records:</span>
+                        <span class="fw-semibold text-success">{{ data_quality_counts.get('Measured', 0) }}</span>
                     </div>
-                {% endif %}
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Estimated Records:</span>
+                        <span class="fw-semibold text-info">{{ data_quality_counts.get('Estimated', 0) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Synthetic Demo:</span>
+                        <span class="fw-semibold text-warning">{{ data_quality_counts.get('Synthetic Demo', 0) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Anomalies Flagged:</span>
+                        <a href="/anomalies" class="fw-bold text-decoration-none {% if anomaly_count > 0 %}text-warning{% else %}text-emerald{% endif %}">
+                            {{ anomaly_count }} item(s) &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-auto">
+                    <form action="/api/load-demo-data" method="POST" class="d-inline flex-grow-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-un-secondary w-100" title="Load demonstration records (Jan-Jun 2024)">
+                            <i class="fa-solid fa-database"></i> Load Demo
+                        </button>
+                    </form>
+                    <form action="/api/clear-demo-data" method="POST" class="d-inline flex-grow-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100" onclick="return confirm('Clear demonstration data? Custom measured records will be retained.');">
+                            <i class="fa-solid fa-trash"></i> Clear Demo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8 cl-stagger" style="--stagger-index: 4;">
+            <div class="card-institutional p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold mb-0 text-uppercase text-muted">Priority Abatement Opportunities &amp; Quick Actions</h3>
+                        <a href="/recommendations" class="small fw-semibold text-emerald text-decoration-none">All Recommendations &rarr;</a>
+                    </div>
+
+                    {% if has_data and top_recommendations %}
+                        <div class="p-3 rounded mb-3" style="background: var(--cl-emerald-soft); border: 1px solid var(--cl-emerald-border);">
+                            <div class="small fw-bold text-emerald text-uppercase mb-1">Key Inventory Driver</div>
+                            <div class="small text-dark">
+                                Primary contributor is <strong>{{ highest_source }}</strong> ({{ highest_source_pct }}% of total CO₂e).
+                                Top opportunity: <strong>{{ top_recommendations[0].source }}</strong> (est. {{ "{:,.1f}".format(top_recommendations[0].estimated_savings_kg) }} kg CO₂e potential).
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            {% for rec in top_recommendations[:2] %}
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded bg-light h-100">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold small">{{ rec.source }}</span>
+                                        <span class="badge {% if rec.priority == 'CRITICAL' %}badge-priority-critical{% elif rec.priority == 'HIGH' %}badge-priority-high{% else %}badge-priority-medium{% endif %}">{{ rec.priority }}</span>
+                                    </div>
+                                    <div class="small text-muted">{{ rec.explanation }}</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="small text-muted mb-3">
+                            Log utility consumption, fleet fuel, or waste records to unlock diagnostic recommendations.
+                        </p>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                    <a href="/add-data" class="btn btn-un-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> Log Activity
+                    </a>
+                    <a href="/history#csv-upload-section" class="btn btn-un-secondary btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Upload CSV Data
+                    </a>
+                    <a href="/reports/download-pdf" class="btn btn-un-secondary btn-sm">
+                        <i class="fa-solid fa-file-pdf text-danger"></i> Download PDF Report
+                    </a>
+                    <a href="/reports/download-csv" class="btn btn-un-secondary btn-sm">
+                        <i class="fa-solid fa-download"></i> Export CSV
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Recent Activity Audit Table -->
-    <div class="card-institutional">
+    <div class="card-institutional cl-stagger" style="--stagger-index: 4;">
         <div class="card-institutional-header">
             <h2 class="card-institutional-title">Recent Activity Audit Log</h2>
             <a href="/history" class="btn btn-sm btn-un-outline">View Full Inventory ({{ recent_records|length }} shown)</a>
@@ -221,24 +359,25 @@
                 <thead>
                     <tr>
                         <th scope="col">Date</th>
-                        <th scope="col">Category</th>
+                        <th scope="col">Category &amp; Scope</th>
                         <th scope="col" class="numeric-cell">Quantity</th>
                         <th scope="col">Unit</th>
                         <th scope="col" class="numeric-cell">Factor</th>
                         <th scope="col" class="numeric-cell">Emissions (kg CO₂e)</th>
                         <th scope="col">Data Source</th>
-                        <th scope="col">Status</th>
+                        <th scope="col">Quality Tier</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for r in recent_records %}
                     <tr>
-                        <td class="fw-semibold">{{ r.date }}</td>
+                        <td class="fw-semibold font-monospace">{{ r.date }}</td>
                         <td>
                             <span class="text-capitalize">{{ r.category.replace('_', ' ') }}</span>
-                            {% if r.category == 'electricity' %}
+                            {% set rec_scope = r.scope or ('Scope 2' if r.category in ('electricity', 'district_heat') else ('Scope 1' if r.category in ('petrol', 'diesel', 'fleet_car_petrol', 'fleet_car_diesel') else 'Scope 3')) %}
+                            {% if rec_scope == 'Scope 2' %}
                                 <span class="badge-scope badge-scope-2 ms-1">Scope 2</span>
-                            {% elif r.category in ['petrol', 'diesel'] %}
+                            {% elif rec_scope == 'Scope 1' %}
                                 <span class="badge-scope badge-scope-1 ms-1">Scope 1</span>
                             {% else %}
                                 <span class="badge-scope badge-scope-3 ms-1">Scope 3</span>
@@ -250,8 +389,11 @@
                         <td class="numeric-cell fw-bold">{{ "{:,.2f}".format(r.co2e) }}</td>
                         <td><span class="badge bg-light text-secondary border">{{ r.data_source or 'Manual Entry' }}</span></td>
                         <td>
-                            {% if r.is_demo %}
+                            {% set dq = r.data_quality or ('Synthetic Demo' if r.is_demo else 'Measured') %}
+                            {% if dq == 'Synthetic Demo' %}
                                 <span class="badge bg-warning text-dark">Synthetic Demo</span>
+                            {% elif dq == 'Estimated' %}
+                                <span class="badge bg-info text-dark">Estimated</span>
                             {% else %}
                                 <span class="badge bg-success">Measured</span>
                             {% endif %}

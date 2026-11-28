@@ -20,21 +20,48 @@
             <div>
                 <div class="audit-alert-title">Academic &amp; Benchmark Traceability Notice</div>
                 <div class="audit-alert-body">
-                    All conversion factors in this prototype are grounded in documented public standards. 
-                    Grid electricity is referenced to the <strong>Central Electricity Authority (CEA) CO₂ Baseline Database for the Indian Power Sector (v19)</strong> combined margin baseline. 
+                    All conversion factors in this platform are grounded in documented public standards. 
+                    Grid electricity is referenced to the <strong>Central Electricity Authority (CEA) CO₂ Baseline Database for the Indian Power Sector (v19.0, Table 1)</strong> National Grid Weighted Average Gross Generation Emission Factor (including Renewable Energy Sources). 
                     Stationary and mobile liquid fuels follow <strong>IPCC 2006 Guidelines (Vol 2, Energy)</strong>. 
-                    Commuter and rail passenger transport benchmarks follow <strong>UK DEFRA / DESNZ 2023</strong> conversion coefficients. 
-                    These factors are provided for software demonstration and educational testing.
+                    Purchased district heat, fleet/commuter transport, and waste disposal factors follow <strong>UK DEFRA / DESNZ 2023</strong> conversion coefficients.
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Search & Scope/Group Filter Controls -->
+    <div class="card-institutional p-3 mb-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-4 col-md-12">
+                <label for="clFactorSearch" class="form-institutional-label">Search Factor Registry</label>
+                <input type="search" id="clFactorSearch" class="form-institutional-control form-control-sm" placeholder="Filter by category, source, region, unit, or key...">
+            </div>
+            <div class="col-lg-5 col-md-7">
+                <span class="form-institutional-label">GHG Scope Filter</span>
+                <div class="d-flex flex-wrap gap-1" role="group" aria-label="Scope Filter">
+                    <button type="button" class="cl-filter-pill text-nowrap active" data-scope-filter="">All</button>
+                    <button type="button" class="cl-filter-pill text-nowrap" data-scope-filter="Scope 1">Scope 1</button>
+                    <button type="button" class="cl-filter-pill text-nowrap" data-scope-filter="Scope 2">Scope 2</button>
+                    <button type="button" class="cl-filter-pill text-nowrap" data-scope-filter="Scope 3">Scope 3</button>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-5">
+                <label for="clFactorGroupFilter" class="form-institutional-label">Activity Group</label>
+                <select id="clFactorGroupFilter" class="form-institutional-control form-select-sm">
+                    <option value="">All Groups</option>
+                    {% for grp in groups %}
+                    <option value="{{ grp }}">{{ grp }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
     <!-- Factor Registry Table -->
-    <div class="card-institutional">
+    <div class="card-institutional mb-4">
         <div class="card-institutional-header d-flex justify-content-between align-items-center">
             <h2 class="card-institutional-title h6 mb-0">Active Factor Inventory</h2>
-            <span class="badge bg-light text-dark border">{{ factors|length }} Active Factors</span>
+            <span id="clFactorCountBadge" class="badge bg-light text-dark border">{{ factors|length }} Active Factors</span>
         </div>
         <div class="table-responsive">
             <table class="table table-institutional mb-0" aria-label="Emission Factors Registry">
@@ -47,12 +74,16 @@
                         <th scope="col">Region &amp; Year</th>
                         <th scope="col">Standard / Reference Source</th>
                         <th scope="col">Version / Status</th>
-                        <th scope="col">Boundary Notes</th>
+                        <th scope="col" class="text-center">Inspect</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="clFactorTbody">
                     {% for key, info in factors.items() %}
-                    <tr>
+                    {% set cat_versions = versions_by_cat.get(key, []) %}
+                    <tr class="cl-factor-row"
+                        data-scope="{{ info.scope }}"
+                        data-group="{{ info.group or 'Other' }}"
+                        data-search="{{ (key ~ ' ' ~ info.name ~ ' ' ~ info.source ~ ' ' ~ info.region ~ ' ' ~ info.unit ~ ' ' ~ (info.boundary or '') ~ ' ' ~ (info.notes or ''))|lower }}">
                         <td>
                             {% if info.scope == 'Scope 2' %}
                                 <span class="badge-scope badge-scope-2">Scope 2</span>
@@ -64,11 +95,19 @@
                         </td>
                         <td>
                             <strong>{{ info.name }}</strong>
-                            <div class="font-monospace small text-muted">{{ key }}</div>
+                            <div class="font-monospace small text-muted">{{ key }} &middot; {{ info.group or 'General' }}</div>
+                            {% if info.boundary %}
+                            <div class="small text-secondary">{{ info.boundary }}</div>
+                            {% endif %}
                         </td>
                         <td class="numeric-cell font-monospace fw-bold">{{ info.factor }}</td>
                         <td class="small">{{ info.factor_unit }}</td>
-                        <td class="small">{{ info.region }} ({{ info.year }})</td>
+                        <td class="small">
+                            {{ info.region }} ({{ info.year }})
+                            {% if info.effective_date %}
+                            <div class="text-muted">Effective: {{ info.effective_date }}</div>
+                            {% endif %}
+                        </td>
                         <td class="small" style="max-width: 240px;">
                             {{ info.source }}
                             {% if info.source_url %}
@@ -81,8 +120,44 @@
                             <span class="badge bg-success-subtle text-success border border-success-subtle">{{ info.status }}</span>
                             <div class="small text-muted">{{ info.version }}</div>
                         </td>
-                        <td class="small text-muted" style="max-width: 260px;">
-                            {{ info.notes }}
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-secondary cl-factor-toggle-btn" data-target="detail-{{ key }}" aria-expanded="false">
+                                <i class="fa-solid fa-chevron-down me-1"></i> Details
+                            </button>
+                        </td>
+                    </tr>
+                    <tr id="detail-{{ key }}" class="cl-factor-detail-row d-none">
+                        <td colspan="8">
+                            <div class="cl-factor-detail-card">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="small text-uppercase fw-bold text-muted mb-1">Calculation Formula &amp; Boundary</div>
+                                        <div class="font-monospace small bg-light p-2 rounded border mb-2">
+                                            CO₂e (kg) = Activity ({{ info.unit }}) &times; {{ info.factor }} ({{ info.factor_unit }})
+                                        </div>
+                                        <p class="small text-muted mb-1"><strong>Boundary:</strong> {{ info.boundary or info.scope }}</p>
+                                        <p class="small text-muted mb-0"><strong>Notes:</strong> {{ info.notes }}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="small text-uppercase fw-bold text-muted mb-1">Source Metadata &amp; Historical Versions</div>
+                                        <p class="small mb-2">
+                                            <strong>Reference:</strong> {{ info.source }} &bull; Effective {{ info.effective_date or info.year }}
+                                        </p>
+                                        {% if cat_versions %}
+                                        <ul class="list-unstyled small mb-0">
+                                            {% for fv in cat_versions %}
+                                            <li class="border-top py-1 d-flex justify-content-between">
+                                                <span><strong>{{ fv.version }}</strong> ({{ fv.year }}, {{ fv.region }})</span>
+                                                <span class="font-monospace">{{ fv.factor }} {{ fv.factor_unit }} &bull; <span class="text-success">{{ fv.status }}</span></span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% else %}
+                                        <div class="small text-muted">Version {{ info.version }} logged as active baseline.</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -90,5 +165,47 @@
             </table>
         </div>
     </div>
+
+    <!-- Historical Factor Version Ledger -->
+    {% if factor_versions %}
+    <div class="card-institutional">
+        <div class="card-institutional-header d-flex justify-content-between align-items-center">
+            <h2 class="card-institutional-title h6 mb-0">
+                <i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i> Historical Emission Factor Version Log
+            </h2>
+            <span class="badge bg-light text-dark border">{{ factor_versions|length }} Version Entries</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-institutional mb-0" aria-label="Historical Emission Factor Versions">
+                <thead>
+                    <tr>
+                        <th>Category Key</th>
+                        <th>Version</th>
+                        <th>Year</th>
+                        <th class="numeric-cell">Factor Value</th>
+                        <th>Unit</th>
+                        <th>Source</th>
+                        <th>Effective Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fv in factor_versions %}
+                    <tr>
+                        <td class="font-monospace small">{{ fv.category }}</td>
+                        <td class="fw-semibold small">{{ fv.version }}</td>
+                        <td class="small">{{ fv.year }}</td>
+                        <td class="numeric-cell font-monospace">{{ fv.factor }}</td>
+                        <td class="small">{{ fv.factor_unit }}</td>
+                        <td class="small text-muted">{{ fv.source }}</td>
+                        <td class="small">{{ fv.effective_date or '—' }}</td>
+                        <td><span class="badge bg-success-subtle text-success border">{{ fv.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

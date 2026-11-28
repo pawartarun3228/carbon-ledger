@@ -14,7 +14,8 @@
 
     <div class="card-institutional">
         <div class="card-institutional-body p-4">
-            <form method="POST" action="/edit-data/{{ record.id }}">
+            <form method="POST" action="/edit-data/{{ record.id }}" data-loading-form="Updating activity record...">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row g-3">
                     <!-- Date -->
                     <div class="col-md-6">
@@ -61,6 +62,17 @@
                         <label for="notes-input" class="form-institutional-label">Facility / Meter Notes</label>
                         <input type="text" id="notes-input" name="notes" value="{{ record.notes }}" class="form-institutional-control">
                     </div>
+
+                    <!-- Organizational Control Boundary -->
+                    <div class="col-12">
+                        <label for="boundary-override-select" class="form-institutional-label">Organizational Control Boundary (Optional)</label>
+                        <select id="boundary-override-select" name="boundary_override" class="form-institutional-control">
+                            <option value="">Use Default Category Scope ({{ record.scope or 'Registry Default' }})</option>
+                            <option value="owned_fleet" {% if record.scope == 'Scope 1' and 'car' in record.category %}selected{% endif %}>Organization-Owned / Controlled Vehicle (Scope 1)</option>
+                            <option value="commuting" {% if record.scope == 'Scope 3' and 'car' in record.category %}selected{% endif %}>Employee Commuting / Non-Owned Travel (Scope 3)</option>
+                            <option value="purchased_energy">Purchased Grid Electricity / District Heat (Scope 2)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Live Preview -->
@@ -71,6 +83,7 @@
                             <div class="audit-alert-title">Current Emission Calculation</div>
                             <div class="h5 fw-bold text-navy mb-1" id="preview-co2e-val">{{ record.co2e }} kg CO2e</div>
                             <div class="small text-muted" id="preview-factor-val">Applied Factor: {{ record.emission_factor }}</div>
+                            <div class="small font-monospace text-secondary mt-1" id="preview-formula-val">{{ record.methodology_note or '' }}</div>
                         </div>
                     </div>
                 </div>

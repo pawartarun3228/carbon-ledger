@@ -20,6 +20,7 @@
         </div>
 
         <form method="POST" action="{{ url_for('onboarding') }}" class="auth-form" id="onboardingForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Organisation Name -->
             <div class="mb-3">
                 <label for="organisation_name" class="form-label">Organisation / Institution Name</label>

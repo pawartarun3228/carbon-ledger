@@ -43,6 +43,11 @@ def _get_recommendations_for_category(category_group, percentage):
             'Consider remote work or telecommuting options a few days a week.',
             'Incentivize the use of electric vehicles (EVs) over traditional combustion engines.',
             'Plan meetings virtually instead of traveling long distances.'
+        ],
+        'waste': [
+            'Segregate organic kitchen/campus waste for aerobic composting to avoid landfill methane.',
+            'Establish paper, cardboard, e-waste, and plastics material-recovery streams.',
+            'Eliminate single-use packaging in cafeteria and event procurement.'
         ]
     }
     return tips.get(category_group, ['Monitor and reduce usage where possible.'])
@@ -64,19 +69,21 @@ def generate_recommendations(emission_records):
         return []
 
     # Group emissions
-    grouped_emissions = {'electricity': 0.0, 'fuel': 0.0, 'transportation': 0.0, 'other': 0.0}
+    grouped_emissions = {'electricity': 0.0, 'fuel': 0.0, 'transportation': 0.0, 'waste': 0.0, 'other': 0.0}
     cat_emissions = {}
     for r in emission_records:
         cat = r.get('category', 'unknown')
         val = float(r.get('co2e', 0.0))
         cat_emissions[cat] = cat_emissions.get(cat, 0.0) + val
         
-        if cat == 'electricity':
+        if cat in ('electricity', 'district_heat'):
             grouped_emissions['electricity'] += val
-        elif cat in ('petrol', 'diesel'):
+        elif cat in ('petrol', 'diesel', 'fleet_car_petrol', 'fleet_car_diesel'):
             grouped_emissions['fuel'] += val
         elif cat.startswith('transport_'):
             grouped_emissions['transportation'] += val
+        elif cat.startswith('waste_'):
+            grouped_emissions['waste'] += val
         else:
             grouped_emissions['other'] += val
 
@@ -85,15 +92,23 @@ def generate_recommendations(emission_records):
     confidence_level = "High" if num_records >= 12 else ("Moderate" if num_records >= 5 else "Preliminary")
 
     group_name_map = {
-        'electricity': 'Electricity',
-        'fuel': 'Fuel',
-        'transportation': 'Transportation'
+        'electricity': 'Electricity & Thermal Energy',
+        'fuel': 'Direct Fuels & Owned Fleet',
+        'transportation': 'Commuting & Business Mobility',
+        'waste': 'Solid Waste & Material Diversion'
+    }
+
+    group_scope_map = {
+        'electricity': 'Scope 2',
+        'fuel': 'Scope 1',
+        'transportation': 'Scope 3',
+        'waste': 'Scope 3'
     }
 
     # Category-specific heuristics
     strategy_details = {
         'electricity': {
-            'rationale': "Scope 2 grid electricity represents indirect emissions from facility lighting, computing, and thermal comfort systems.",
+            'rationale': "Scope 2 grid electricity and district heat represent indirect emissions from facility lighting, computing, and thermal comfort systems.",
             'est_pct_reduction': 15.0,
             'difficulty': 'Medium',
             'assumptions': "Assumes 10-15% conservation through HVAC thermostat setpoint optimization (+2°C in summer), scheduled equipment shutdowns, and occupancy-sensed LED lighting retrofits.",
@@ -104,7 +119,7 @@ def generate_recommendations(emission_records):
             ]
         },
         'fuel': {
-            'rationale': "Scope 1 stationary combustion (generators) and mobile combustion (fleet vehicles) generate direct tailpipe emissions.",
+            'rationale': "Scope 1 stationary combustion (generators) and owned fleet vehicles generate direct tailpipe emissions.",
             'est_pct_reduction': 20.0,
             'difficulty': 'Low to Medium',
             'assumptions': "Assumes 15-20% fuel savings through aggressive route optimization, strict anti-idling policies, and routine engine tune-ups.",
@@ -124,6 +139,16 @@ def generate_recommendations(emission_records):
                 {'step': 'Provide secure bicycle shelters, maintenance stands, and shower facilities.', 'timeline': 'Month 3'},
                 {'step': 'Institute department-level telecommuting policy for eligible administrative roles.', 'timeline': 'Month 1'}
             ]
+        },
+        'waste': {
+            'rationale': "Scope 3 landfill waste disposal generates high-potency methane over decomposition cycles compared to material recovery or composting.",
+            'est_pct_reduction': 35.0,
+            'difficulty': 'Low to Medium',
+            'assumptions': "Assumes 30-35% mass diversion from municipal landfill via source segregation, organic composting, and paper/e-waste recycling.",
+            'actions': [
+                {'step': 'Deploy dual/triple-bin segregation stations across cafeteria and academic blocks.', 'timeline': 'Week 2-4'},
+                {'step': 'Partner with licensed recyclers and set up on-site organic composting for food waste.', 'timeline': 'Month 2-3'}
+            ]
         }
     }
 
@@ -137,6 +162,7 @@ def generate_recommendations(emission_records):
 
             recommendations.append({
                 'source': group_name_map[group],
+                'scope_label': group_scope_map.get(group, 'Scope 3'),
                 'category_group': group,
                 'emission': round(emission, 2),
                 'percentage': round(pct, 1),

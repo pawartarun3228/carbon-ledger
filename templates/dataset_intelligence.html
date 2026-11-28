@@ -1,0 +1,461 @@
+{% extends 'base.html' %}
+
+{% block title %}Dataset Intelligence Studio &mdash; Carbon Ledger{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-2">
+    <!-- Header -->
+    <div class="page-header-editorial d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 cl-stagger">
+        <div>
+            <span class="page-category-label">Universal Ingestion &amp; Profiling</span>
+            <h1 class="page-title-editorial">Smart CSV Intelligence Studio</h1>
+            <p class="page-lead-editorial">
+                Upload public portals, energy grids (MW/kWh), transport logs, waste ledgers, or generic spreadsheets. Auto-profiled, validated, and analyzed without altering source bytes.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/history" class="btn btn-un-secondary">
+                <i class="fa-solid fa-table-list"></i> Activity Ledger
+            </a>
+        </div>
+    </div>
+
+    <!-- 9-Step Workflow Indicator -->
+    <div class="card-institutional p-3 mb-4 cl-stagger">
+        <div class="cl-stepper" id="diStepper">
+            <span class="cl-step-pill is-active" data-step="1">1. Upload</span>
+            <span class="cl-step-pill" data-step="2">2. Profile</span>
+            <span class="cl-step-pill" data-step="3">3. Classify Type</span>
+            <span class="cl-step-pill" data-step="4">4. Map Columns</span>
+            <span class="cl-step-pill" data-step="5">5. Validate Quality</span>
+            <span class="cl-step-pill" data-step="6">6. Cleaning Preview</span>
+            <span class="cl-step-pill" data-step="7">7. Run Analysis</span>
+            <span class="cl-step-pill" data-step="8">8. View Results</span>
+            <span class="cl-step-pill" data-step="9">9. Export</span>
+        </div>
+    </div>
+
+    <!-- Step 1: Smart CSV Drag & Drop Upload -->
+    <div class="card-institutional mb-4 cl-stagger" id="diUploadCard" data-max-upload-mb="{{ max_dataset_mb or 50 }}">
+        <div class="card-institutional-header">
+            <h2 class="card-institutional-title">1. Upload Any CSV / TSV Dataset</h2>
+            <span class="badge bg-light text-dark border">Max {{ max_dataset_mb or 50 }} MB &bull; UTF-8 / BOM / CP1252 / ; / Tab</span>
+        </div>
+        <div class="card-institutional-body">
+            <div class="row g-4 align-items-start">
+                <div class="col-lg-7">
+                    <div id="diDropzone" class="cl-dropzone" tabindex="0" role="button" aria-label="Drop CSV dataset here or click to browse">
+                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-emerald mb-2"></i>
+                        <div class="fw-bold text-slate-900">Drag &amp; drop a CSV or TSV file here</div>
+                        <div class="small text-muted mb-3">or click to browse public, research, grid, or institutional CSV spreadsheets</div>
+                        <input type="file" id="diFileInput" accept=".csv,.tsv,.txt" class="d-none">
+                        <button type="button" id="diBrowseBtn" class="btn btn-sm btn-un-primary px-3">
+                            <i class="fa-solid fa-folder-open me-1"></i> Select Dataset File
+                        </button>
+                    </div>
+
+                    <div id="diSelectedFileBar" class="mt-3 p-2 px-3 rounded border bg-light d-none d-flex justify-content-between align-items-center small">
+                        <div>
+                            <i class="fa-solid fa-file-csv text-emerald me-2"></i>
+                            <strong id="diFileNameLabel">—</strong>
+                            <span class="text-muted ms-2" id="diFileSizeLabel"></span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success border">Ready</span>
+                    </div>
+
+                    <div id="diUploadProgressWrap" class="mt-3 d-none" aria-live="polite">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span id="diUploadProgressText" class="fw-semibold">Uploading &amp; profiling dataset...</span>
+                            <span id="diUploadProgressPct" class="font-monospace text-muted">0%</span>
+                        </div>
+                        <div class="cl-progress-track">
+                            <div id="diUploadProgressBar" class="cl-progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="mb-3">
+                        <label for="diIntendedType" class="form-institutional-label">Intended Analysis Type</label>
+                        <select id="diIntendedType" class="form-institutional-control form-select-sm">
+                            <option value="auto" selected>Auto-Detect Dataset Category (Recommended)</option>
+                            {% for key, label in dataset_types.items() %}
+                            <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <details class="border rounded p-2 px-3 bg-light mb-3">
+                        <summary class="small fw-bold text-slate-700" style="cursor: pointer;">Optional Source Portal &amp; Provenance Metadata</summary>
+                        <div class="row g-2 mt-2">
+                            <div class="col-12">
+                                <input type="text" id="diMetaTitle" class="form-control form-control-sm" placeholder="Dataset Title (e.g., India State Grid Demand 2025)">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" id="diMetaOrg" class="form-control form-control-sm" placeholder="Source Organization (e.g., POSOCO / CEA)">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" id="diMetaGeo" class="form-control form-control-sm" placeholder="Geographic Coverage">
+                            </div>
+                            <div class="col-12">
+                                <input type="url" id="diMetaUrl" class="form-control form-control-sm" placeholder="Source URL (https://...)">
+                            </div>
+                            <div class="col-12">
+                                <input type="text" id="diMetaDesc" class="form-control form-control-sm" placeholder="Short Dataset Description">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="date" id="diMetaDownloadDate" class="form-control form-control-sm" title="Download Date">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" id="diMetaPeriod" class="form-control form-control-sm" placeholder="Reporting Period">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" id="diMetaLicense" class="form-control form-control-sm" placeholder="License / Notes">
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="diSaveToLibrary" checked>
+                        <label class="form-check-label small fw-semibold" for="diSaveToLibrary">
+                            Archive dataset &amp; analysis in Organization Library for exports and comparison
+                        </label>
+                    </div>
+
+                    <button type="button" id="diProfileBtn" class="btn btn-un-primary w-100">
+                        <i class="fa-solid fa-microscope me-1"></i> Upload &amp; Profile Dataset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Steps 2-7: Profiling, Classification, Interactive Mapping & Quality Validation -->
+    <div id="diWorkspaceCard" class="d-none">
+        <!-- Profile & Type Summary -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="kpi-card p-3">
+                    <div class="kpi-label">Detected Structure</div>
+                    <div class="h5 fw-bold font-monospace mb-1" id="diShapeSummary">—</div>
+                    <div class="small text-muted" id="diEncodingSummary">—</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card kpi-scope2 p-3">
+                    <div class="kpi-label">Dataset Type</div>
+                    <div class="h6 fw-bold text-slate-900 mb-1" id="diClassLabel">—</div>
+                    <div class="small text-muted" id="diClassReason">—</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card kpi-scope3 p-3">
+                    <div class="kpi-label">Date Range &amp; Cadence</div>
+                    <div class="small fw-bold font-monospace mb-1" id="diDateRangeLabel">—</div>
+                    <div class="small text-muted" id="diIntervalLabel">—</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card p-3">
+                    <div class="kpi-label">Initial Data Quality</div>
+                    <div class="h4 fw-bold font-monospace text-emerald mb-1" id="diQualityScoreLabel">—</div>
+                    <div class="small text-muted" id="diQualityCountsLabel">—</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="diClassificationAlert" class="audit-alert alert-warning d-none mb-4"></div>
+
+        <!-- Column Mapping Workbench -->
+        <div class="card-institutional mb-4">
+            <div class="card-institutional-header flex-wrap gap-2">
+                <div>
+                    <h2 class="card-institutional-title">4. Interactive Semantic Column Mapping</h2>
+                    <div class="small text-muted">Confirm detected meanings &amp; measurement units or override ambiguous fields before running analysis.</div>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="diRememberMapping" checked>
+                    <label class="form-check-label small fw-semibold" for="diRememberMapping">Remember mapping for similar CSVs</label>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-institutional mb-0">
+                    <thead>
+                        <tr>
+                            <th>CSV Header</th>
+                            <th>Type</th>
+                            <th>Mapped Semantic Role</th>
+                            <th style="width: 150px;">Unit</th>
+                            <th>Confidence</th>
+                            <th>Detection Signals</th>
+                        </tr>
+                    </thead>
+                    <tbody id="diMappingTbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Cleaning Preview + Raw Sample Preview -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title">5–6. Quality &amp; Cleaning Preview</h3>
+                        <span class="badge bg-light text-dark border" id="diQualityBadge">—</span>
+                    </div>
+                    <div class="card-institutional-body">
+                        <ul class="small ps-3 mb-3 text-slate-700" id="diProposedActionsList"></ul>
+                        <div id="diProblemsBox" class="alert alert-warning small py-2 px-3 d-none mb-3" style="max-height: 150px; overflow-y: auto;"></div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="diApplyCleaning" checked>
+                            <label class="form-check-label small fw-semibold" for="diApplyCleaning">
+                                Apply non-destructive cleaning (exclude rejected &amp; duplicate rows; original upload preserved)
+                            </label>
+                        </div>
+                        <button type="button" id="diRunAnalysisBtn" class="btn btn-un-primary w-100">
+                            <i class="fa-solid fa-play me-1"></i> Run Universal &amp; Carbon Analysis
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title">Raw Uploaded Data Preview (First 20 Rows)</h3>
+                        <span class="badge bg-light text-dark border">Original Untouched</span>
+                    </div>
+                    <div class="table-responsive" style="max-height: 310px;">
+                        <table class="table table-sm table-institutional mb-0 small" id="diPreviewTable"></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 8-9: Universal Dataset Analysis & Visualizations Dashboard -->
+    <div id="diResultsCard" class="d-none">
+        <div id="diResultsSkeleton" class="card-institutional p-4 mb-4 d-none">
+            <div class="cl-skeleton" style="height: 180px;"></div>
+        </div>
+
+        <!-- Step 9: Export & Report Bar -->
+        <div class="card-institutional p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small">
+                <strong class="text-slate-900"><i class="fa-solid fa-file-export text-emerald me-1"></i> 9. Export &amp; Reports:</strong>
+                <span class="text-muted ms-1" id="diSavedDatasetMeta">Ready</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a id="diExportCleanedCsvLink" href="#" class="btn btn-sm btn-un-secondary disabled" aria-disabled="true">
+                    <i class="fa-solid fa-file-csv me-1"></i> Cleaned CSV
+                </a>
+                <a id="diExportRawCsvLink" href="#" class="btn btn-sm btn-un-secondary disabled" aria-disabled="true">
+                    <i class="fa-solid fa-file-shield me-1"></i> Original CSV
+                </a>
+                <a id="diExportPdfLink" href="#" class="btn btn-sm btn-un-secondary disabled" aria-disabled="true">
+                    <i class="fa-solid fa-file-pdf me-1"></i> Analysis PDF
+                </a>
+                <a id="diExportServerJsonLink" href="#" class="btn btn-sm btn-un-secondary d-none">
+                    <i class="fa-solid fa-database me-1"></i> Saved JSON
+                </a>
+            </div>
+        </div>
+
+        <div class="audit-alert alert-info mb-4">
+            <div class="audit-alert-title"><i class="fa-solid fa-lightbulb text-emerald me-2"></i>Key Automated Findings</div>
+            <ul class="small mb-0 ps-3 mt-1" id="diFindingsList"></ul>
+        </div>
+
+        <!-- Carbon Accounting or Grid Energy Banner -->
+        <div id="diDomainPanel" class="card-institutional mb-4 d-none">
+            <div class="card-institutional-header">
+                <h2 class="card-institutional-title" id="diDomainTitle">Domain Intelligence</h2>
+                <span class="badge bg-success-subtle text-success border" id="diDomainBadge">—</span>
+            </div>
+            <div class="card-institutional-body" id="diDomainBody"></div>
+        </div>
+
+        <!-- Chart.js Visualizations Grid -->
+        <div class="row g-4 mb-4" id="diChartsGrid">
+            <div class="col-lg-7 d-none" id="diTrendChartCard">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title" id="diTrendChartTitle">Time-Series Trend</h3>
+                    </div>
+                    <div class="card-institutional-body"><div class="chart-box" style="height: 290px;"><canvas id="diTrendChart"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none" id="diCategoryChartCard">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title" id="diCategoryChartTitle">Category / Mix Comparison</h3>
+                    </div>
+                    <div class="card-institutional-body"><div class="chart-box" style="height: 290px;"><canvas id="diCategoryChart"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none" id="diHistChartCard">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title" id="diHistChartTitle">Distribution Histogram</h3>
+                    </div>
+                    <div class="card-institutional-body"><div class="chart-box" style="height: 270px;"><canvas id="diHistChart"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none" id="diScatterChartCard">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header flex-wrap gap-2">
+                        <h3 class="card-institutional-title">Relationship Scatter Explorer</h3>
+                        <div class="d-flex gap-1 align-items-center">
+                            <select id="diScatterX" class="form-select form-select-sm" style="width: 130px;"></select>
+                            <span class="small text-muted">vs</span>
+                            <select id="diScatterY" class="form-select form-select-sm" style="width: 130px;"></select>
+                        </div>
+                    </div>
+                    <div class="card-institutional-body"><div class="chart-box" style="height: 270px;"><canvas id="diScatterChart"></canvas></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistical Summary & Correlation Tables -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header d-flex justify-content-between align-items-center">
+                        <h3 class="card-institutional-title">Numeric Statistical Summary</h3>
+                        <button type="button" id="diExportJsonBtn" class="btn btn-sm btn-un-secondary">
+                            <i class="fa-solid fa-file-code me-1"></i> Export Analysis JSON
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-institutional mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Column</th>
+                                    <th class="numeric-cell">Count</th>
+                                    <th class="numeric-cell">Mean</th>
+                                    <th class="numeric-cell">Median</th>
+                                    <th class="numeric-cell">Min</th>
+                                    <th class="numeric-cell">Max</th>
+                                    <th class="numeric-cell">Std Dev</th>
+                                </tr>
+                            </thead>
+                            <tbody id="diStatsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card-institutional h-100">
+                    <div class="card-institutional-header">
+                        <h3 class="card-institutional-title">Significant Numerical Correlations</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-institutional mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Metric X</th>
+                                    <th>Metric Y</th>
+                                    <th class="numeric-cell">Pearson r</th>
+                                    <th class="numeric-cell">n</th>
+                                </tr>
+                            </thead>
+                            <tbody id="diCorrTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Organization Dataset Library & Cross-Dataset Comparison -->
+    <div class="card-institutional mt-4 cl-stagger" id="diLibraryCard" data-can-delete="{{ 'true' if current_user and current_user.role in ['admin', 'analyst'] else 'false' }}">
+        <div class="card-institutional-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h2 class="card-institutional-title">Saved Dataset Library &amp; Comparison</h2>
+                <div class="small text-muted">Organization-isolated history, mapping recall, non-destructive archives, and schema-checked comparison</div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" id="diCompareBtn" class="btn btn-sm btn-un-primary" disabled>
+                    <i class="fa-solid fa-code-compare me-1"></i> Compare Selected (0/2)
+                </button>
+                <button type="button" id="diRefreshLibraryBtn" class="btn btn-sm btn-un-secondary">
+                    <i class="fa-solid fa-rotate me-1"></i> Refresh
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-institutional mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 36px;">Cmp</th>
+                        <th>Dataset / Title</th>
+                        <th>Type</th>
+                        <th class="numeric-cell">Rows &times; Cols</th>
+                        <th class="numeric-cell">Quality</th>
+                        <th>Date Range</th>
+                        <th>Uploaded</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="diLibraryTbody">
+                    {% if saved_datasets %}
+                        {% for ds in saved_datasets %}
+                        <tr data-dataset-id="{{ ds.id }}">
+                            <td>
+                                <input type="checkbox" class="form-check-input di-compare-check" value="{{ ds.id }}" aria-label="Select {{ ds.title or ds.original_filename }} for comparison">
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-slate-900">{{ ds.title or ds.original_filename }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ ds.original_filename }}{% if ds.source_org %} &bull; {{ ds.source_org }}{% endif %}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ ds.dataset_type_label or dataset_types.get(ds.dataset_type, ds.dataset_type) }}</span></td>
+                            <td class="numeric-cell font-monospace">{{ ds.row_count }} &times; {{ ds.column_count }}</td>
+                            <td class="numeric-cell font-monospace">{{ ds.quality_score }}%</td>
+                            <td class="small">{{ ds.reporting_period or 'N/A' }}</td>
+                            <td class="small text-muted">{{ (ds.updated_at or ds.created_at or '')[:16].replace('T', ' ') }}</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-un-secondary di-reopen-btn" data-dataset-id="{{ ds.id }}">Reopen</button>
+                                <a href="/dataset-intelligence/{{ ds.id }}/export/cleaned-csv" class="btn btn-sm btn-outline-secondary" title="Cleaned CSV"><i class="fa-solid fa-download"></i></a>
+                                {% if current_user and current_user.role in ['admin', 'analyst'] %}
+                                <button type="button" class="btn btn-sm btn-outline-danger di-delete-ds-btn" data-dataset-id="{{ ds.id }}" title="Delete dataset"><i class="fa-solid fa-trash"></i></button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">No saved datasets yet. Profile and run analysis on any CSV above to archive it here.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="diComparePanel" class="card-institutional-body border-top bg-light d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="card-institutional-title mb-0"><i class="fa-solid fa-scale-balanced text-emerald me-1"></i> Dataset Comparison Result</h3>
+                <button type="button" id="diCloseCompareBtn" class="btn btn-sm btn-outline-secondary">Close</button>
+            </div>
+            <div id="diCompareStatusBox" class="alert small py-2 mb-3"></div>
+            <div id="diCompareWarningsBox" class="alert alert-warning small py-2 mb-3 d-none"></div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered bg-white small mb-0">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th id="diCmpHeadA">Dataset A</th>
+                            <th id="diCmpHeadB">Dataset B</th>
+                            <th class="numeric-cell">Absolute Delta (B &minus; A)</th>
+                            <th class="numeric-cell">% Change</th>
+                        </tr>
+                    </thead>
+                    <tbody id="diCompareTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dataset_intelligence.js') }}"></script>
+{% endblock %}

@@ -66,15 +66,13 @@
                 </p>
                 <ul class="text-secondary small ps-3">
                     <li class="mb-2">
-                        <strong>Scope 1 (Direct Emissions):</strong> Direct emissions from fuel combustion owned or controlled by the reporting organization. 
-                        Includes stationary backup diesel generators and department-owned vehicle petrol/diesel combustion.
+                        <strong>Scope 1 (Direct Emissions):</strong> Direct emissions from stationary combustion (backup diesel generators) and organization-owned/controlled fleet vehicles (`petrol`, `diesel`, `fleet_car_petrol`, `fleet_car_diesel`).
                     </li>
                     <li class="mb-2">
-                        <strong>Scope 2 (Indirect Grid Electricity):</strong> Emissions associated with the generation of purchased grid electricity consumed on facility premises. 
-                        Calculated via location-based grid emission factors from the Central Electricity Authority (CEA) of India.
+                        <strong>Scope 2 (Purchased Energy):</strong> Indirect emissions from purchased grid electricity (`electricity`) and purchased district heat &amp; steam (`district_heat`), evaluated with location-based regional factors (CEA India v19.0 / UK DEFRA 2023).
                     </li>
                     <li class="mb-0">
-                        <strong>Scope 3 (Other Indirect Commuter Transit):</strong> Category 7 employee commuting and business travel, including passenger cars, municipal transit buses, and passenger rail transport.
+                        <strong>Scope 3 (Value Chain, Commuting &amp; Waste):</strong> Employee commuting &amp; business mobility (`transport_*`) and operational solid waste disposal (`waste_landfill`, `waste_combustion`).
                     </li>
                 </ul>
             </article>
@@ -157,20 +155,20 @@
 
                 <div>
                     <span class="small fw-bold text-navy d-block">3. UK DEFRA / DESNZ 2023</span>
-                    <span class="small text-muted d-block">Government greenhouse gas conversion factors for passenger vehicle and transit mobility.</span>
-                    <span class="small text-primary font-monospace">Bus: 0.089 kg/km &bull; Rail: 0.041 kg/km</span>
+                    <span class="small text-muted d-block">Government GHG conversion factors for district heat, passenger transit, and solid waste disposal.</span>
+                    <span class="small text-primary font-monospace">Bus: 0.089 &bull; Rail: 0.041 &bull; Landfill: 0.5203</span>
                 </div>
             </div>
 
             <div class="card-institutional p-4">
-                <h3 class="h6 fw-bold text-navy mb-2">Project Mentorship &amp; Contact</h3>
+                <h3 class="h6 fw-bold text-navy mb-2">Project Architecture</h3>
                 <p class="small text-muted mb-3">
-                    Developed for university CSE/AIML design coursework evaluation.
+                    Designed for organizational carbon accounting, university campus tracking, and academic CSE/AIML evaluation.
                 </p>
                 <div class="small text-muted">
-                    <div><strong>Project:</strong> Carbon Ledger Prototype</div>
-                    <div><strong>Version:</strong> v2.0 (Institutional Edition)</div>
-                    <div><strong>Stack:</strong> Python, Flask, SQLite, Scikit-learn, ReportLab</div>
+                    <div><strong>Project:</strong> Carbon Ledger Platform</div>
+                    <div><strong>Version:</strong> v3.0 (Climate-Tech SaaS Edition)</div>
+                    <div><strong>Stack:</strong> Python, Flask 3.1, SQLite3, Scikit-learn, ReportLab</div>
                 </div>
             </div>
         </div>

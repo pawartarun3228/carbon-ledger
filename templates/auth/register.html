@@ -20,6 +20,7 @@
 
         <!-- Registration Form -->
         <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <!-- Full Name -->
             <div class="mb-3">
                 <label for="name" class="form-label">Full name <span class="text-danger">*</span></label>

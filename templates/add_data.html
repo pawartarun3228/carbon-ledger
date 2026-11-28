@@ -14,7 +14,8 @@
 
     <div class="card-institutional">
         <div class="card-institutional-body p-4">
-            <form method="POST" action="/add-data">
+            <form method="POST" action="/add-data" data-loading-form="Calculating and saving activity...">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row g-3">
                     <!-- Date -->
                     <div class="col-md-6">
@@ -66,6 +67,18 @@
                         <label for="notes-input" class="form-institutional-label">Facility / Meter Notes</label>
                         <input type="text" id="notes-input" name="notes" class="form-institutional-control" placeholder="e.g. Main academic building sub-meter">
                     </div>
+
+                    <!-- Organizational Control / Scope Boundary -->
+                    <div class="col-12">
+                        <label for="boundary-override-select" class="form-institutional-label">Organizational Scope Boundary</label>
+                        <select id="boundary-override-select" name="boundary_override" class="form-institutional-control">
+                            <option value="" selected>Auto-detect from Activity Category &amp; Factor Provenance</option>
+                            <option value="owned_fleet">Organization-Owned / Controlled Vehicle (Scope 1)</option>
+                            <option value="commuting">Employee Commuting / Non-Owned Travel (Scope 3)</option>
+                            <option value="purchased_energy">Purchased Grid Electricity / District Heat (Scope 2)</option>
+                        </select>
+                        <div class="form-text small">Scope depends on operational control (e.g. owned fleet petrol cars are Scope 1; employee commuter cars are Scope 3).</div>
+                    </div>
                 </div>
 
                 <!-- Live Calculation Preview Card -->
@@ -76,6 +89,7 @@
                             <div class="audit-alert-title">Real-Time Emission Calculation</div>
                             <div class="h5 fw-bold text-navy mb-1" id="preview-co2e-val">0.0 kg CO2e</div>
                             <div class="small text-muted" id="preview-factor-val">Applied factor</div>
+                            <div class="small font-monospace text-secondary mt-1" id="preview-formula-val"></div>
                         </div>
                     </div>
                 </div>

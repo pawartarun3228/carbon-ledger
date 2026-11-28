@@ -8,16 +8,18 @@ from services.factor_registry import kg_to_tonnes
 from services.net_zero import calculate_net_zero_plan, generate_roadmap_phases
 
 def simulate_decarbonization_scenario(baseline_emissions_dict, target_reduction_pct, target_year,
-                                     elec_reduction_pct=0.0, fuel_reduction_pct=0.0, transport_reduction_pct=0.0):
+                                     elec_reduction_pct=0.0, fuel_reduction_pct=0.0, transport_reduction_pct=0.0,
+                                     waste_reduction_pct=0.0):
     """Recalculates organizational emissions under specified category intervention percentages.
     
     Args:
-        baseline_emissions_dict (dict): Dictionary with keys 'electricity', 'fuel', 'transportation', 'other' (in kg CO2e)
+        baseline_emissions_dict (dict): Dictionary with keys 'electricity', 'fuel', 'transportation', 'waste', 'other' (in kg CO2e)
         target_reduction_pct (float): Target overall reduction (1-100%)
-        target_year (int): Target target year (> current year)
-        elec_reduction_pct (float): Simulated reduction in electricity consumption (0-100%)
-        fuel_reduction_pct (float): Simulated reduction in direct fuel consumption (0-100%)
+        target_year (int): Target year (> current year)
+        elec_reduction_pct (float): Simulated reduction in electricity/thermal consumption (0-100%)
+        fuel_reduction_pct (float): Simulated reduction in direct fuel/fleet consumption (0-100%)
         transport_reduction_pct (float): Simulated reduction in transport/commuting (0-100%)
+        waste_reduction_pct (float): Simulated reduction via landfill diversion / waste recycling (0-100%)
         
     Returns:
         dict: Scenario outcomes, savings, remaining gap to target, and trajectory pathway.
@@ -25,9 +27,10 @@ def simulate_decarbonization_scenario(baseline_emissions_dict, target_reduction_
     elec_base = float(baseline_emissions_dict.get('electricity', 0.0))
     fuel_base = float(baseline_emissions_dict.get('fuel', 0.0))
     trans_base = float(baseline_emissions_dict.get('transportation', 0.0))
+    waste_base = float(baseline_emissions_dict.get('waste', 0.0))
     other_base = float(baseline_emissions_dict.get('other', 0.0))
     
-    total_baseline = elec_base + fuel_base + trans_base + other_base
+    total_baseline = elec_base + fuel_base + trans_base + waste_base + other_base
     if total_baseline <= 0:
         total_baseline = 1.0 # Guard against division by zero
 
@@ -35,14 +38,16 @@ def simulate_decarbonization_scenario(baseline_emissions_dict, target_reduction_
     elec_r = max(0.0, min(100.0, float(elec_reduction_pct)))
     fuel_r = max(0.0, min(100.0, float(fuel_reduction_pct)))
     trans_r = max(0.0, min(100.0, float(transport_reduction_pct)))
+    waste_r = max(0.0, min(100.0, float(waste_reduction_pct)))
 
     # Activity-based recalculation
     elec_scenario = elec_base * (1.0 - elec_r / 100.0)
     fuel_scenario = fuel_base * (1.0 - fuel_r / 100.0)
     trans_scenario = trans_base * (1.0 - trans_r / 100.0)
+    waste_scenario = waste_base * (1.0 - waste_r / 100.0)
     other_scenario = other_base # Unabated
     
-    total_scenario = round(elec_scenario + fuel_scenario + trans_scenario + other_scenario, 2)
+    total_scenario = round(elec_scenario + fuel_scenario + trans_scenario + waste_scenario + other_scenario, 2)
     total_savings = round(total_baseline - total_scenario, 2)
     actual_scenario_pct = round((total_savings / total_baseline) * 100.0, 1)
 
@@ -89,6 +94,7 @@ def simulate_decarbonization_scenario(baseline_emissions_dict, target_reduction_
             'electricity': {'baseline': round(elec_base, 2), 'scenario': round(elec_scenario, 2), 'reduction_pct': elec_r},
             'fuel': {'baseline': round(fuel_base, 2), 'scenario': round(fuel_scenario, 2), 'reduction_pct': fuel_r},
             'transportation': {'baseline': round(trans_base, 2), 'scenario': round(trans_scenario, 2), 'reduction_pct': trans_r},
+            'waste': {'baseline': round(waste_base, 2), 'scenario': round(waste_scenario, 2), 'reduction_pct': waste_r},
             'other': {'baseline': round(other_base, 2), 'scenario': round(other_scenario, 2), 'reduction_pct': 0.0}
         },
         'trajectory': trajectory,

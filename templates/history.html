@@ -25,6 +25,7 @@
             </a>
             {% if records|length > 0 %}
             <form action="/clear-all-data" method="POST" class="d-inline" onsubmit="return confirm('WARNING: Are you sure you want to permanently delete ALL activity records from the inventory? This action cannot be undone.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-outline-danger" title="Permanently delete all activity records">
                     <i class="fa-solid fa-trash-can me-1"></i> Clear All
                 </button>
@@ -90,16 +91,20 @@
             <span class="small text-muted">Supports UTF-8 CSV with columns: date, category, activity, unit, data_source, notes</span>
         </div>
         <div class="card-institutional-body">
-            <form action="/upload-csv" method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
-                <div class="col-md-7">
+            <form id="clCsvUploadForm" action="/upload-csv" method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-6">
                     <label for="csvFileInput" class="visually-hidden">Choose CSV file</label>
                     <input type="file" id="csvFileInput" name="file" accept=".csv" class="form-control form-control-sm" required>
                     <div class="form-text small">
-                        Dates must be <code>YYYY-MM</code> or <code>YYYY-MM-DD</code>. Quantities must be positive numbers. Duplicate rows will trigger warnings.
+                        Dates must be <code>YYYY-MM</code> or <code>YYYY-MM-DD</code>. Quantities must be positive numbers. Duplicate rows trigger warnings.
                     </div>
                 </div>
-                <div class="col-md-5 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-un-primary flex-grow-1">
+                <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+                    <button type="button" id="clCsvPreviewBtn" class="btn btn-sm btn-un-secondary">
+                        <i class="fa-solid fa-magnifying-glass-chart me-1"></i> Validate &amp; Preview
+                    </button>
+                    <button type="submit" id="clCsvDirectSubmitBtn" class="btn btn-sm btn-un-primary">
                         <i class="fa-solid fa-upload me-1"></i> Upload &amp; Calculate
                     </button>
                     <a href="/download-template" class="btn btn-sm btn-outline-secondary">
@@ -107,12 +112,65 @@
                     </a>
                 </div>
             </form>
+
+            <!-- Real XHR Upload Progress -->
+            <div id="clCsvProgressWrap" class="mt-3 d-none" aria-live="polite">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span id="clCsvProgressLabel" class="fw-semibold text-slate-700">Uploading CSV file...</span>
+                    <span id="clCsvProgressPct" class="font-monospace text-muted">0%</span>
+                </div>
+                <div class="cl-progress-track">
+                    <div id="clCsvProgressBar" class="cl-progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- Interactive CSV Validation & Calculation Preview Panel -->
+            <div id="clCsvPreviewPanel" class="mt-3 d-none">
+                <div class="p-3 rounded-3 border bg-light">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <strong id="clCsvPreviewSummary" class="text-slate-900">Validation Summary</strong>
+                            <div id="clCsvPreviewTotals" class="small text-muted"></div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="clCsvConfirmBtn" class="btn btn-sm btn-un-primary d-none">
+                                <i class="fa-solid fa-check-double me-1"></i> Confirm &amp; Import Valid Rows
+                            </button>
+                            <button type="button" id="clCsvClearPreviewBtn" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                        </div>
+                    </div>
+                    <div id="clCsvErrorsBox" class="alert alert-danger py-2 px-3 small mb-2 d-none"></div>
+                    <div id="clCsvWarningsBox" class="alert alert-warning py-2 px-3 small mb-2 d-none"></div>
+                    <div id="clCsvPreviewTableWrap" class="table-responsive d-none" style="max-height: 240px;">
+                        <table class="table table-sm table-bordered bg-white mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Scope</th>
+                                    <th class="text-end">Activity</th>
+                                    <th class="text-end">Factor</th>
+                                    <th class="text-end">Est. CO₂e (kg)</th>
+                                    <th>Quality</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clCsvPreviewTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Multi-Dimensional Filter Bar -->
     <div class="card-institutional p-3 mb-4 bg-white">
         <form method="GET" action="/history" class="row g-2 align-items-end">
+            <div class="col-md-3 col-sm-6">
+                <label for="filter_q" class="form-institutional-label">Search Records</label>
+                <input type="search" name="q" id="filter_q" value="{{ search_query }}" placeholder="Notes, category, source, date..." class="form-institutional-control form-control-sm">
+            </div>
+
             <div class="col-md-3 col-sm-6">
                 <label for="filter_category" class="form-institutional-label">Category</label>
                 <select name="category" id="filter_category" class="form-institutional-control form-select-sm">
@@ -126,34 +184,54 @@
             </div>
 
             <div class="col-md-2 col-sm-6">
+                <label for="filter_scope" class="form-institutional-label">GHG Scope</label>
+                <select name="scope" id="filter_scope" class="form-institutional-control form-select-sm">
+                    <option value="">All Scopes</option>
+                    <option value="Scope 1" {% if selected_scope == 'Scope 1' %}selected{% endif %}>Scope 1 (Direct)</option>
+                    <option value="Scope 2" {% if selected_scope == 'Scope 2' %}selected{% endif %}>Scope 2 (Electricity/Heat)</option>
+                    <option value="Scope 3" {% if selected_scope == 'Scope 3' %}selected{% endif %}>Scope 3 (Value Chain)</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+                <label for="filter_quality" class="form-institutional-label">Data Quality</label>
+                <select name="data_quality" id="filter_quality" class="form-institutional-control form-select-sm">
+                    <option value="">All Tiers</option>
+                    <option value="Measured" {% if selected_data_quality == 'Measured' %}selected{% endif %}>Measured</option>
+                    <option value="Estimated" {% if selected_data_quality == 'Estimated' %}selected{% endif %}>Estimated</option>
+                    <option value="Synthetic Demo" {% if selected_data_quality == 'Synthetic Demo' %}selected{% endif %}>Synthetic Demo</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+                <label for="filter_demo" class="form-institutional-label">Provenance</label>
+                <select name="is_demo" id="filter_demo" class="form-institutional-control form-select-sm">
+                    <option value="">All Records</option>
+                    <option value="0" {% if selected_demo == '0' %}selected{% endif %}>Measured / Estimated</option>
+                    <option value="1" {% if selected_demo == '1' %}selected{% endif %}>Synthetic Demo</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
                 <label for="filter_month" class="form-institutional-label">Specific Month</label>
                 <input type="month" name="month" id="filter_month" value="{{ selected_month }}" class="form-institutional-control form-control-sm">
             </div>
 
-            <div class="col-md-2 col-sm-6">
+            <div class="col-md-3 col-sm-6">
                 <label for="filter_from" class="form-institutional-label">From Date</label>
                 <input type="month" name="date_from" id="filter_from" value="{{ date_from }}" class="form-institutional-control form-control-sm">
             </div>
 
-            <div class="col-md-2 col-sm-6">
+            <div class="col-md-3 col-sm-6">
                 <label for="filter_to" class="form-institutional-label">To Date</label>
                 <input type="month" name="date_to" id="filter_to" value="{{ date_to }}" class="form-institutional-control form-control-sm">
             </div>
 
-            <div class="col-md-2 col-sm-6">
-                <label for="filter_demo" class="form-institutional-label">Data Provenance</label>
-                <select name="is_demo" id="filter_demo" class="form-institutional-control form-select-sm">
-                    <option value="">All Records</option>
-                    <option value="0" {% if selected_demo == '0' %}selected{% endif %}>Measured Only</option>
-                    <option value="1" {% if selected_demo == '1' %}selected{% endif %}>Demonstration Only</option>
-                </select>
-            </div>
-
-            <div class="col-md-1 col-sm-12 d-flex gap-1">
-                <button type="submit" class="btn btn-sm btn-un-primary w-100" title="Apply Filters">
-                    <i class="fa-solid fa-filter"></i>
+            <div class="col-md-3 col-sm-6 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-un-primary flex-grow-1" title="Apply Filters">
+                    <i class="fa-solid fa-filter me-1"></i> Apply Filters
                 </button>
-                {% if selected_category or selected_month or date_from or date_to or selected_demo %}
+                {% if search_query or selected_category or selected_scope or selected_data_quality or selected_month or date_from or date_to or selected_demo %}
                 <a href="/history" class="btn btn-sm btn-outline-secondary" title="Clear Filters">
                     <i class="fa-solid fa-rotate-left"></i>
                 </a>
@@ -165,11 +243,12 @@
     <!-- Inventory Summary Strip -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div class="small text-muted">
-            Displaying <strong>{{ records|length }}</strong> activity records &bull; Filtered Total: <strong>{{ "{:,.1f}".format(total_co2e) }} kg CO₂e</strong> ({{ total_tonnes }} tonnes)
+            Displaying <strong>{{ records|length }}</strong> of <strong>{{ total_records_count }}</strong> matching records (Page {{ page }} of {{ total_pages }}) &bull; Filtered Total: <strong>{{ "{:,.1f}".format(total_co2e) }} kg CO₂e</strong> ({{ total_tonnes }} tonnes)
         </div>
-        {% if records|length > 0 %}
+        {% if total_records_count > 0 %}
         <div>
             <form action="/clear-all-data" method="POST" class="d-inline" onsubmit="return confirm('WARNING: Are you sure you want to permanently delete ALL activity records from the inventory? This action cannot be undone.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" title="Delete all activity records">
                     <i class="fa-solid fa-trash-can me-1"></i> Clear All Records
                 </button>
@@ -184,7 +263,7 @@
             <table class="table table-institutional mb-0" aria-label="Activity Records Table">
                 <thead>
                     <tr>
-                        <th scope="col" style="width: 90px;">Date</th>
+                        <th scope="col" style="width: 110px;">Date</th>
                         <th scope="col">Activity &amp; Scope</th>
                         <th scope="col" class="numeric-cell">Quantity</th>
                         <th scope="col">Unit</th>
@@ -204,18 +283,22 @@
                     {% endif %}
 
                     {% for r in records %}
-                    <tr {% if r.id in flagged_ids %}class="table-warning-subtle"{% endif %}>
+                    <tr class="{% if r.id in highlight_ids %}cl-row-highlight {% endif %}{% if r.id in flagged_ids %}table-warning-subtle{% endif %}">
                         <td class="fw-semibold">
                             {{ r.date }}
+                            {% if r.id in highlight_ids %}
+                                <span class="badge bg-success ms-1">New</span>
+                            {% endif %}
                             {% if r.id in flagged_ids %}
                                 <span class="badge bg-warning text-dark ms-1" title="Flagged by Isolation Forest: Requires verification"><i class="fa-solid fa-triangle-exclamation"></i> Audit</span>
                             {% endif %}
                         </td>
                         <td>
                             <span class="text-capitalize fw-medium">{{ r.category.replace('_', ' ') }}</span>
-                            {% if r.category == 'electricity' %}
+                            {% set rec_scope = r.scope or ('Scope 2' if r.category in ('electricity', 'district_heat') else ('Scope 1' if r.category in ('petrol', 'diesel', 'fleet_car_petrol', 'fleet_car_diesel') else 'Scope 3')) %}
+                            {% if rec_scope == 'Scope 2' %}
                                 <span class="badge-scope badge-scope-2 ms-1">Scope 2</span>
-                            {% elif r.category in ['petrol', 'diesel'] %}
+                            {% elif rec_scope == 'Scope 1' %}
                                 <span class="badge-scope badge-scope-1 ms-1">Scope 1</span>
                             {% else %}
                                 <span class="badge-scope badge-scope-3 ms-1">Scope 3</span>
@@ -223,12 +306,22 @@
                         </td>
                         <td class="numeric-cell">{{ "{:,.2f}".format(r.activity) }}</td>
                         <td>{{ r.unit }}</td>
-                        <td class="numeric-cell font-monospace small" title="{{ r.factor_source }}">{{ r.emission_factor }}</td>
-                        <td class="numeric-cell fw-bold">{{ "{:,.2f}".format(r.co2e) }}</td>
+                        <td class="numeric-cell font-monospace small" title="{{ r.factor_source }} ({{ r.factor_version }})">{{ r.emission_factor }}</td>
+                        <td class="numeric-cell" title="{{ r.methodology_note or '' }}">
+                            <div class="fw-bold">{{ "{:,.2f}".format(r.co2e) }}</div>
+                            {% if r.methodology_note %}
+                            <div class="small font-monospace text-muted" style="font-size: 0.7rem;">{{ r.methodology_note }}</div>
+                            {% endif %}
+                        </td>
                         <td>
                             <span class="badge bg-light text-dark border">{{ r.data_source or 'Manual Entry' }}</span>
-                            {% if r.is_demo %}
-                                <span class="badge bg-warning text-dark ms-1">Demo</span>
+                            {% set dq = r.data_quality or ('Synthetic Demo' if r.is_demo else 'Measured') %}
+                            {% if dq == 'Synthetic Demo' %}
+                                <span class="badge bg-warning text-dark ms-1">Synthetic Demo</span>
+                            {% elif dq == 'Estimated' %}
+                                <span class="badge bg-info text-dark ms-1">Estimated</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success border ms-1">Measured</span>
                             {% endif %}
                         </td>
                         <td class="small text-muted" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ r.notes }}">
@@ -240,6 +333,7 @@
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </a>
                                 <form action="/delete-data/{{ r.id }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete Record">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
@@ -258,6 +352,26 @@
                 </tbody>
             </table>
         </div>
+        {% if total_pages > 1 %}
+        <div class="card-institutional-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+            <span class="small text-muted">Showing page {{ page }} of {{ total_pages }}</span>
+            <nav aria-label="Activity records pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('history', page=page-1, q=search_query or None, category=selected_category or None, scope=selected_scope or None, data_quality=selected_data_quality or None, month=selected_month or None, date_from=date_from or None, date_to=date_to or None, is_demo=selected_demo or None) }}">Previous</a>
+                    </li>
+                    {% for p in range(1, total_pages + 1) %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('history', page=p, q=search_query or None, category=selected_category or None, scope=selected_scope or None, data_quality=selected_data_quality or None, month=selected_month or None, date_from=date_from or None, date_to=date_to or None, is_demo=selected_demo or None) }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('history', page=page+1, q=search_query or None, category=selected_category or None, scope=selected_scope or None, data_quality=selected_data_quality or None, month=selected_month or None, date_from=date_from or None, date_to=date_to or None, is_demo=selected_demo or None) }}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

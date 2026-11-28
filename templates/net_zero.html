@@ -28,6 +28,7 @@
                 </div>
                 <div class="card-institutional-body p-4">
                     <form method="POST" action="/net-zero">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="set_target">
                         <div class="mb-3">
                             <label for="baseline-input" class="form-institutional-label">Baseline Annual Emissions (kg CO₂e)</label>
@@ -139,6 +140,7 @@
             <input type="hidden" id="base-elec-val" value="{{ base_dict.electricity }}">
             <input type="hidden" id="base-fuel-val" value="{{ base_dict.fuel }}">
             <input type="hidden" id="base-trans-val" value="{{ base_dict.transportation }}">
+            <input type="hidden" id="base-waste-val" value="{{ base_dict.waste }}">
             <input type="hidden" id="base-other-val" value="{{ base_dict.other }}">
             <input type="hidden" id="sim-target-pct" value="{{ target.target_reduction_percentage if has_plan else 50 }}">
             <input type="hidden" id="sim-target-year" value="{{ target.target_year if has_plan else 2030 }}">
@@ -189,6 +191,20 @@
                             <span>100% (Zero Commute)</span>
                         </div>
                     </div>
+
+                    <!-- Waste Diversion Slider -->
+                    <div class="mb-0">
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span>Circular Waste Diversion &amp; Composting:</span>
+                            <span id="sim-waste-display" class="text-primary font-monospace">25%</span>
+                        </div>
+                        <input type="range" class="form-range" id="sim-waste-slider" min="0" max="100" value="25" step="5">
+                        <div class="d-flex justify-content-between small text-muted">
+                            <span>0% (Landfill Baseline)</span>
+                            <span>Baseline: {{ "{:,.0f}".format(base_dict.waste) }} kg</span>
+                            <span>100% (Zero Landfill)</span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Live Recalculation Results Column -->
@@ -227,10 +243,12 @@
 
                     <!-- Save Scenario Form -->
                     <form method="POST" action="/net-zero" class="mt-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="save_scenario">
                         <input type="hidden" name="sim_electricity" id="save-sim-elec" value="20">
                         <input type="hidden" name="sim_fuel" id="save-sim-fuel" value="15">
                         <input type="hidden" name="sim_transport" id="save-sim-trans" value="15">
+                        <input type="hidden" name="sim_waste" id="save-sim-waste" value="25">
                         <input type="hidden" name="sim_baseline" value="{{ simulation.baseline_total_kg }}">
                         <input type="hidden" name="scenario_target_year" value="{{ target.target_year if has_plan else 2030 }}">
                         
@@ -259,12 +277,17 @@
         </div>
     </div>
 
-    <!-- Saved Scenarios Comparison Table -->
+    <!-- Saved Scenarios Comparison Table & Chart -->
     {% if saved_scenarios %}
     <div class="card-institutional mb-4">
         <div class="card-institutional-header d-flex justify-content-between align-items-center">
-            <h2 class="card-institutional-title h6 mb-0">Saved Decarbonization Scenarios</h2>
+            <h2 class="card-institutional-title h6 mb-0">Saved Decarbonization Scenarios Comparison</h2>
             <span class="badge bg-light text-dark border">{{ saved_scenarios|length }} Saved</span>
+        </div>
+        <div class="card-institutional-body border-bottom p-3">
+            <div class="chart-box" style="height: 230px;">
+                <canvas id="scenarioComparisonChart"></canvas>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-institutional mb-0" aria-label="Saved Scenarios">
@@ -272,9 +295,10 @@
                     <tr>
                         <th scope="col">Scenario Name</th>
                         <th scope="col">Target Year</th>
-                        <th scope="col" class="numeric-cell">Electricity Abatement</th>
-                        <th scope="col" class="numeric-cell">Fuel Abatement</th>
-                        <th scope="col" class="numeric-cell">Transport Shift</th>
+                        <th scope="col" class="numeric-cell">Elec %</th>
+                        <th scope="col" class="numeric-cell">Fuel %</th>
+                        <th scope="col" class="numeric-cell">Transport %</th>
+                        <th scope="col" class="numeric-cell">Waste %</th>
                         <th scope="col" class="numeric-cell">Projected Emissions</th>
                         <th scope="col" class="numeric-cell">Annual Savings</th>
                         <th scope="col" class="numeric-cell">Target Gap</th>
@@ -289,6 +313,7 @@
                         <td class="numeric-cell font-monospace">{{ sc.electricity_reduction_pct }}%</td>
                         <td class="numeric-cell font-monospace">{{ sc.fuel_reduction_pct }}%</td>
                         <td class="numeric-cell font-monospace">{{ sc.transport_reduction_pct }}%</td>
+                        <td class="numeric-cell font-monospace">{{ sc.waste_reduction_pct or 0 }}%</td>
                         <td class="numeric-cell font-monospace fw-bold">{{ "{:,.1f}".format(sc.scenario_co2e) }} kg</td>
                         <td class="numeric-cell font-monospace text-success">{{ "{:,.1f}".format(sc.annual_savings_co2e) }} kg</td>
                         <td class="numeric-cell font-monospace {% if sc.target_gap_co2e > 0 %}text-danger{% else %}text-success{% endif %}">
@@ -296,6 +321,7 @@
                         </td>
                         <td class="text-center">
                             <form action="/delete-scenario/{{ sc.id }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this saved scenario?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-outline-danger btn-sm p-1">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
@@ -402,90 +428,45 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Interactive slider real-time recalculation
-    const eSlider = document.getElementById('sim-elec-slider');
-    const fSlider = document.getElementById('sim-fuel-slider');
-    const tSlider = document.getElementById('sim-trans-slider');
-
-    const eDisplay = document.getElementById('sim-elec-display');
-    const fDisplay = document.getElementById('sim-fuel-display');
-    const tDisplay = document.getElementById('sim-trans-display');
-
-    const eBase = parseFloat(document.getElementById('base-elec-val').value) || 0;
-    const fBase = parseFloat(document.getElementById('base-fuel-val').value) || 0;
-    const tBase = parseFloat(document.getElementById('base-trans-val').value) || 0;
-    const oBase = parseFloat(document.getElementById('base-other-val').value) || 0;
-    const totalBase = eBase + fBase + tBase + oBase;
-
-    const targetPct = parseFloat(document.getElementById('sim-target-pct').value) || 50;
-    const targetAllowance = totalBase * (1.0 - (targetPct / 100.0));
-
-    function updateSimulation() {
-        const eVal = parseFloat(eSlider.value);
-        const fVal = parseFloat(fSlider.value);
-        const tVal = parseFloat(tSlider.value);
-
-        if (eDisplay) eDisplay.textContent = eVal + '%';
-        if (fDisplay) fDisplay.textContent = fVal + '%';
-        if (tDisplay) tDisplay.textContent = tVal + '%';
-
-        // Update hidden form fields for scenario saving
-        const saveElec = document.getElementById('save-sim-elec');
-        const saveFuel = document.getElementById('save-sim-fuel');
-        const saveTrans = document.getElementById('save-sim-trans');
-        if (saveElec) saveElec.value = eVal;
-        if (saveFuel) saveFuel.value = fVal;
-        if (saveTrans) saveTrans.value = tVal;
-
-        // Calculate simulated outcome
-        const eSim = eBase * (1.0 - eVal / 100.0);
-        const fSim = fBase * (1.0 - fVal / 100.0);
-        const tSim = tBase * (1.0 - tVal / 100.0);
-        const totalSim = eSim + fSim + tSim + oBase;
-        const savings = totalBase - totalSim;
-        const savingsPct = totalBase > 0 ? (savings / totalBase * 100.0) : 0;
-        const gap = Math.max(0, totalSim - targetAllowance);
-
-        // Update KPIs
-        const resultCo2e = document.getElementById('scenario-result-co2e');
-        const resultTonnes = document.getElementById('scenario-result-tonnes');
-        const savingsVal = document.getElementById('scenario-savings-val');
-        const gapVal = document.getElementById('scenario-gap-val');
-        const statusBadge = document.getElementById('scenario-status-badge');
-
-        if (resultCo2e) resultCo2e.textContent = Math.round(totalSim).toLocaleString() + ' kg';
-        if (resultTonnes) resultTonnes.textContent = '(' + (totalSim / 1000).toFixed(3) + ' metric tonnes CO₂e)';
-        if (savingsVal) savingsVal.textContent = Math.round(savings).toLocaleString() + ' kg (' + savingsPct.toFixed(1) + '%)';
-        if (gapVal) gapVal.textContent = Math.round(gap).toLocaleString() + ' kg';
-
-        if (statusBadge) {
-            if (gap <= 0) {
-                statusBadge.className = 'badge bg-success';
-                statusBadge.textContent = 'TARGET ACHIEVED';
-            } else {
-                statusBadge.className = 'badge bg-warning text-dark';
-                statusBadge.textContent = 'GAP TO TARGET';
+    const compCanvas = document.getElementById('scenarioComparisonChart');
+    const savedScenarios = {{ saved_scenarios | tojson if saved_scenarios else '[]' }};
+    if (compCanvas && savedScenarios.length > 0 && typeof Chart !== 'undefined') {
+        const scSlice = savedScenarios.slice(0, 6);
+        new Chart(compCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: scSlice.map(s => s.name),
+                datasets: [
+                    {
+                        label: 'Baseline (kg CO2e)',
+                        data: scSlice.map(s => s.baseline_co2e),
+                        backgroundColor: 'rgba(148, 163, 184, 0.55)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Simulated Outcome (kg CO2e)',
+                        data: scSlice.map(s => s.scenario_co2e),
+                        backgroundColor: 'rgba(5, 150, 105, 0.85)',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        ticks: { callback: v => v.toLocaleString() + ' kg' }
+                    },
+                    x: { grid: { display: false } }
+                },
+                plugins: {
+                    legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+                }
             }
-        }
-
-        // Recalculate trajectory simulated path
-        const nYears = years.length;
-        if (nYears > 1) {
-            const newSimulated = [];
-            for (let step = 0; step < nYears; step++) {
-                const fraction = step / (nYears - 1);
-                const stepVal = Math.round(totalBase - (fraction * savings));
-                newSimulated.push(stepVal);
-            }
-            trajectoryChart.data.datasets[1].data = newSimulated;
-            trajectoryChart.update();
-        }
-    }
-
-    if (eSlider && fSlider && tSlider) {
-        eSlider.addEventListener('input', updateSimulation);
-        fSlider.addEventListener('input', updateSimulation);
-        tSlider.addEventListener('input', updateSimulation);
+        });
     }
 });
 </script>

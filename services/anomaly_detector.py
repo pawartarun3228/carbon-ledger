@@ -14,22 +14,26 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-def detect_activity_anomalies(records, contamination=0.08):
+def detect_activity_anomalies(records, contamination=0.08, reviews_map=None):
     """Screens activity records for statistical anomalies using an Isolation Forest.
     
     Args:
         records (list of dict): List of activity/emission records from the database.
         contamination (float): Expected proportion of outliers (default 8%).
+        reviews_map (dict, optional): Mapping of record_id -> persistent review status dict.
         
     Returns:
         dict: Inspection summary, flagged records count, and detailed audit items.
     """
+    reviews_map = reviews_map or {}
     if not records or len(records) < 8:
         return {
             'has_sufficient_data': False,
             'message': f"Insufficient records for statistical anomaly modeling ({len(records) if records else 0} records available; at least 8 required across categories).",
             'total_inspected': len(records) if records else 0,
             'anomalies_flagged': 0,
+            'open_count': 0,
+            'resolved_count': 0,
             'flagged_records': [],
             'methodology_note': (
                 "Audit Flag Disclaimer: Anomaly detection flags statistical deviations based on Isolation Forest density scoring. "
@@ -115,6 +119,7 @@ def detect_activity_anomalies(records, contamination=0.08):
                     "or if supplementary receipts for this period are pending."
                 )
                 
+            review = reviews_map.get(int(rec_id)) if str(rec_id).isdigit() else None
             flagged_records.append({
                 'record_id': rec_id,
                 'date': date_val,
@@ -126,17 +131,24 @@ def detect_activity_anomalies(records, contamination=0.08):
                 'explanation': explanation,
                 'recommended_action': action,
                 'audit_status': 'Requires Audit Investigation',
+                'review_status': review['status'] if review else 'Open',
+                'auditor_note': review['auditor_note'] if review else '',
+                'reviewed_at': review['reviewed_at'] if review else '',
                 'notes': notes,
                 'relative_ratio': round(ratio, 2)
             })
 
     # Sort flagged records by date descending
     flagged_records.sort(key=lambda r: str(r['date']), reverse=True)
+    open_count = sum(1 for r in flagged_records if r.get('review_status', 'Open') == 'Open')
+    resolved_count = len(flagged_records) - open_count
 
     return {
         'has_sufficient_data': True,
         'total_inspected': len(records),
         'anomalies_flagged': len(flagged_records),
+        'open_count': open_count,
+        'resolved_count': resolved_count,
         'flagged_records': flagged_records,
         'algorithm': 'Isolation Forest (Scikit-Learn Ensemble)',
         'features_used': 'Category relative ratio, category z-score, log volume, total CO2e',

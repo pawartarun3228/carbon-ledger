@@ -29,23 +29,23 @@
     <!-- On-Screen Report Preview -->
     <div class="card-institutional p-5 bg-white border">
         <!-- Institutional Report Header -->
-        <div class="border-bottom pb-4 mb-4 d-flex justify-content-between align-items-center">
+        <div class="border-bottom pb-4 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-                <span class="text-uppercase fw-bold text-primary small letter-spacing-1">Formal Inventory Disclosure</span>
-                <h2 class="h3 fw-bold text-navy mb-1">Carbon Ledger &mdash; GHG Inventory &amp; Net-Zero Assessment</h2>
+                <span class="text-uppercase fw-bold text-emerald small letter-spacing-1">Formal Inventory Disclosure</span>
+                <h2 class="h3 fw-bold text-navy mb-1">{{ org_name or 'Carbon Ledger' }} &mdash; GHG Inventory &amp; Net-Zero Assessment</h2>
                 <div class="text-muted small">
-                    Academic Engineering Prototype &bull; Standards: GHG Protocol, CEA India v19, IPCC 2006, UK DEFRA 2023
+                    Standards: GHG Protocol Corporate Standard, CEA India v19.0, IPCC 2006, UK DEFRA 2023
                 </div>
             </div>
             <div class="text-end text-muted small">
                 <div><strong>System Boundary:</strong> Scopes 1, 2, and 3</div>
-                <div><strong>Status:</strong> Unaudited Demonstration Inventory</div>
+                <div><strong>Active Records:</strong> {{ records|length }} inventory entries</div>
             </div>
         </div>
 
         <!-- Executive Summary Numbers -->
-        <h3 class="h6 fw-bold text-uppercase text-navy mb-3">1. Executive Summary &amp; Scope Distribution</h3>
-        <div class="row g-3 text-center mb-4">
+        <h3 class="h6 fw-bold text-uppercase text-navy mb-3">1. Executive Summary, Scope Distribution &amp; Data Quality</h3>
+        <div class="row g-3 text-center mb-3">
             <div class="col-md-3">
                 <div class="p-3 bg-light rounded border">
                     <span class="small text-muted d-block">Total Inventory</span>
@@ -55,23 +55,45 @@
             </div>
             <div class="col-md-3">
                 <div class="p-3 bg-light rounded border">
-                    <span class="small text-muted d-block">Scope 1 (Direct Fuel)</span>
+                    <span class="small text-muted d-block">Scope 1 (Direct Fuel/Fleet)</span>
                     <strong class="h4 text-danger font-monospace">{{ "{:,.1f}".format(aggregation.scopes.get('Scope 1', 0.0)) }}</strong>
-                    <div class="small text-muted">kg CO₂e</div>
+                    <div class="small text-muted">kg CO₂e ({{ aggregation.scope_percentages.get('Scope 1', 0.0) }}%)</div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="p-3 bg-light rounded border">
-                    <span class="small text-muted d-block">Scope 2 (Electricity)</span>
+                    <span class="small text-muted d-block">Scope 2 (Electricity &amp; Heat)</span>
                     <strong class="h4 text-primary font-monospace">{{ "{:,.1f}".format(aggregation.scopes.get('Scope 2', 0.0)) }}</strong>
-                    <div class="small text-muted">kg CO₂e</div>
+                    <div class="small text-muted">kg CO₂e ({{ aggregation.scope_percentages.get('Scope 2', 0.0) }}%)</div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="p-3 bg-light rounded border">
-                    <span class="small text-muted d-block">Scope 3 (Commuting/Travel)</span>
+                    <span class="small text-muted d-block">Scope 3 (Mobility &amp; Waste)</span>
                     <strong class="h4 text-warning font-monospace">{{ "{:,.1f}".format(aggregation.scopes.get('Scope 3', 0.0)) }}</strong>
-                    <div class="small text-muted">kg CO₂e</div>
+                    <div class="small text-muted">kg CO₂e ({{ aggregation.scope_percentages.get('Scope 3', 0.0) }}%)</div>
+                </div>
+            </div>
+        </div>
+
+        {% set dq_counts = aggregation.data_quality_counts or {} %}
+        <div class="row g-2 mb-4 small">
+            <div class="col-md-4">
+                <div class="p-2 px-3 rounded border bg-white d-flex justify-content-between">
+                    <span class="text-success fw-semibold">Measured Records</span>
+                    <span class="font-monospace">{{ dq_counts.get('Measured', 0) }} entries</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-2 px-3 rounded border bg-white d-flex justify-content-between">
+                    <span class="text-info fw-semibold">Estimated Records</span>
+                    <span class="font-monospace">{{ dq_counts.get('Estimated', 0) }} entries</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-2 px-3 rounded border bg-white d-flex justify-content-between">
+                    <span class="text-warning fw-semibold">Synthetic Demo Records</span>
+                    <span class="font-monospace">{{ dq_counts.get('Synthetic Demo', 0) }} entries</span>
                 </div>
             </div>
         </div>
@@ -110,9 +132,10 @@
         </div>
 
         <!-- Net-Zero Target Alignment -->
+        {% if target or scenarios %}
+        <h3 class="h6 fw-bold text-uppercase text-navy mb-3">3. Net-Zero Target &amp; Scenario Governance</h3>
         {% if target %}
-        <h3 class="h6 fw-bold text-uppercase text-navy mb-3">3. Net-Zero Target Governance Alignment</h3>
-        <div class="p-3 bg-light rounded border mb-4">
+        <div class="p-3 bg-light rounded border mb-3">
             <div class="row g-3">
                 <div class="col-md-3">
                     <span class="small text-muted d-block">Baseline Emissions:</span>
@@ -133,13 +156,50 @@
             </div>
         </div>
         {% endif %}
+        {% if scenarios %}
+        <div class="table-responsive mb-4">
+            <table class="table table-institutional mb-0">
+                <thead>
+                    <tr>
+                        <th>Saved Scenario</th>
+                        <th>Target Year</th>
+                        <th class="numeric-cell">Simulated Emissions (kg)</th>
+                        <th class="numeric-cell">Annual Savings (kg)</th>
+                        <th class="numeric-cell">Remaining Gap (kg)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sc in scenarios[:5] %}
+                    <tr>
+                        <td><strong>{{ sc.name }}</strong></td>
+                        <td>{{ sc.target_year }}</td>
+                        <td class="numeric-cell font-monospace">{{ "{:,.1f}".format(sc.scenario_co2e) }}</td>
+                        <td class="numeric-cell font-monospace text-success">{{ "{:,.1f}".format(sc.annual_savings_co2e) }}</td>
+                        <td class="numeric-cell font-monospace">{{ "{:,.1f}".format(sc.target_gap_co2e) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Anomaly Screening Summary -->
+        {% if anomaly_report %}
+        <h3 class="h6 fw-bold text-uppercase text-navy mb-2">4. Anomaly Audit Screening Status</h3>
+        <p class="small text-muted mb-4">
+            Screened <strong>{{ anomaly_report.total_inspected }}</strong> activity entries using Isolation Forest:
+            <strong>{{ anomaly_report.anomalies_flagged }}</strong> statistical flag(s) detected
+            (Open: <strong>{{ anomaly_report.open_count or 0 }}</strong>, Reviewed: <strong>{{ anomaly_report.resolved_count or 0 }}</strong>).
+        </p>
+        {% endif %}
 
         <!-- Compliance & Regulatory Disclaimer -->
         <div class="border-top pt-4 text-muted small">
             <h4 class="h6 fw-bold text-navy mb-1">Institutional Audit &amp; Data Quality Statement</h4>
             <p class="mb-0">
                 This document is a software-generated demonstration inventory produced by the Carbon Ledger academic prototype platform. 
-                Conversion factors reflect published CEA combined margin (India) and IPCC 2006 benchmarks for educational and engineering analysis. 
+                Conversion factors reflect published CEA National Grid Weighted Average Gross Generation (India v19), IPCC 2006, and UK DEFRA/DESNZ 2023 benchmarks for educational and engineering analysis. 
                 This report does not constitute a certified third-party environmental audit under ISO 14064 or official compliance certification for statutory reporting bodies.
             </p>
         </div>
